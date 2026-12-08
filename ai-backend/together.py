@@ -93,7 +93,7 @@ emotion_history = []
 cached_box = None
 
 # OpenRouter API Configuration
-OPENROUTER_API_KEY = os.environ.get('OPENROUTER_API_KEY', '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')
+OPENROUTER_API_KEY = os.environ.get('OPENROUTER_API_KEY', '').strip()
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODEL = "google/gemini-2.0-flash-001"
 
@@ -117,6 +117,8 @@ def get_camera():
 
 def call_openrouter(messages, max_tokens=1000):
     """Call OpenRouter API with given messages"""
+    if not OPENROUTER_API_KEY:
+        return "AI service is unavailable: API credentials are not configured."
     headers = {
         "Authorization": f"Bearer {OPENROUTER_API_KEY}",
         "Content-Type": "application/json",
