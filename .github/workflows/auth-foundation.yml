@@ -103,3 +103,62 @@ jobs:
           name: authenticated-ai-demo
           path: demo-screenshots/
           retention-days: 30
+  admin-browser:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: adhesion_admin_ci
+          POSTGRES_USER: admin_ci
+          POSTGRES_PASSWORD: local-admin-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U admin_ci -d adhesion_admin_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: adhesion-admin-angular/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: mvn -B -DskipTests package
+      - working-directory: adhesion-admin-angular
+        run: npm ci
+      - name: Run admin browser contract
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/adhesion_admin_ci
+          SPRING_DATASOURCE_USERNAME: admin_ci
+          SPRING_DATASOURCE_PASSWORD: local-admin-ci-only
+          APP_BOOTSTRAP_ADMIN_EMAIL: admin-ci@example.invalid
+          APP_BOOTSTRAP_ADMIN_PASSWORD: synthetic-admin-ci-only-2026
+          APP_SYNTHETIC_LLM_ENABLED: "false"
+          OPENROUTER_API_KEY: ""
+        run: |
+          set -euo pipefail
+          java -jar target/adhesion-app-0.0.1-SNAPSHOT.jar > /tmp/admin-backend.log 2>&1 &
+          (cd adhesion-admin-angular && npm start -- --host 127.0.0.1 --port 4200 > /tmp/admin-angular.log 2>&1) &
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:8082/actuator/health >/dev/null && curl -fsS http://127.0.0.1:4200/ >/dev/null; then break; fi
+            sleep 2
+          done
+          python tests/admin_browser.py
+      - if: failure()
+        run: tail -80 /tmp/admin-angular.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-browser-demo
+          path: admin-screenshots/
+          retention-days: 30
