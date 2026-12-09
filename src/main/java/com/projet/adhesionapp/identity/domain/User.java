@@ -1,6 +1,7 @@
 package com.projet.adhesionapp.identity.domain;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 
 import java.time.Instant;
@@ -29,6 +30,7 @@ public class User {
     private String email;
 
     @Column(nullable = false, length = 255)
+    @JsonIgnore
     private String passwordHash;
 
     @Column(nullable = false, length = 255)
