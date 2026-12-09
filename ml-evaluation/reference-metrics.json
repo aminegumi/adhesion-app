@@ -1,0 +1,40 @@
+{
+  "scope": "synthetic simulation only",
+  "workflow": "https://github.com/aminegumi/ai-medication-adherence/actions/runs/48335293402",
+  "tested_commit": "2c1097052ee30fd1317c6a2a88e42bf59c718f21",
+  "seed": 42,
+  "numpy": "2.5.5",
+  "scikit_learn": "1.8.0",
+  "train_rows": 2700,
+  "test_rows": 900,
+  "train_groups": 450,
+  "test_groups": 150,
+  "group_overlap": 0,
+  "test_prevalence": 0.437778,
+  "metrics": {
+    "constant_train_prevalence": {
+      "roc_auc": 0.5,
+      "average_precision": 0.437778,
+      "brier": 0.246726,
+      "log_loss": 0.686589
+    },
+    "fixed_weight_heuristic": {
+      "roc_auc": 0.734867,
+      "average_precision": 0.674604,
+      "brier": 0.217788,
+      "log_loss": 0.626369
+    },
+    "logistic_regression": {
+      "roc_auc": 0.753366,
+      "average_precision": 0.689751,
+      "brier": 0.200101,
+      "log_loss": 0.58493
+    },
+    "random_forest": {
+      "roc_auc": 0.742762,
+      "average_precision": 0.683026,
+      "brier": 0.203342,
+      "log_loss": 0.593069
+    }
+  }
+}
