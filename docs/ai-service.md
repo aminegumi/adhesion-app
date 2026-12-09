@@ -18,6 +18,16 @@ python ai-backend/together.py
 
 The service defaults to 127.0.0.1:5000 with debug disabled. Check / or /health locally. Tests do not require a webcam or a provider API key. The dependency ranges are not a full lockfile.
 
+## Isolated Docker demo
+
+```bash
+docker compose -f compose.ai-demo.yml up --build --wait
+curl http://127.0.0.1:5000/
+docker compose -f compose.ai-demo.yml down
+```
+
+This demo binds the host port only to loopback. It does not include third-party model weights, a webcam, a provider credential, or any real data. It verifies startup in degraded/demo mode; it is not the complete application deployment.
+
 ## Configuration and security
 Set OPENROUTER_API_KEY privately in the server process environment if using the external provider with synthetic data. Never embed keys in mobile or web builds. Direct mobile provider calls must remain disabled until a secure authenticated server-side proxy is implemented. Rotate all previously exposed credentials and review Git history and all branches. Do not expose this service publicly: authentication, request validation, CORS restrictions, privacy and rate limiting require further work.
 

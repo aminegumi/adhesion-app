@@ -19,3 +19,12 @@ jobs:
       - run: python -m pip install -r ai-backend/requirements.txt
       - run: python -m compileall -q ai-backend
       - run: python -m unittest discover -s ai-backend -p test_smoke.py -v
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f compose.ai-demo.yml up --build --wait --wait-timeout 90
+      - run: |
+          curl --fail --silent http://127.0.0.1:5000/ | python -c "import json,sys; assert 'status' in json.load(sys.stdin)"
+      - if: always()
+        run: docker compose -f compose.ai-demo.yml down --volumes
