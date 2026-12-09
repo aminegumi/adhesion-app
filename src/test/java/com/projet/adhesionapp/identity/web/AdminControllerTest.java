@@ -2,7 +2,7 @@ package com.projet.adhesionapp.identity.web;
 
 import com.projet.adhesionapp.assessment.model.TestResultDto;
 import com.projet.adhesionapp.assessment.service.TestSessionService;
-import com.projet.adhesionapp.common.exception.BadRequestException;
+import org.springframework.security.access.AccessDeniedException;
 import com.projet.adhesionapp.identity.domain.User;
 import com.projet.adhesionapp.identity.service.UserService;
 import com.projet.adhesionapp.treatment.domain.TreatmentPlan;
@@ -109,12 +109,12 @@ class AdminControllerTest {
         }
 
         @Test
-        @DisplayName("Lève BadRequestException si pas de consentement")
+        @DisplayName("Lève AccessDeniedException si pas de consentement")
         void shouldThrowIfNoConsent() {
             when(userService.findById(1L)).thenReturn(testUser);
 
             assertThatThrownBy(() -> controller.getUserTestResults(1L))
-                    .isInstanceOf(BadRequestException.class)
+                    .isInstanceOf(AccessDeniedException.class)
                     .hasMessageContaining("consent");
         }
     }
@@ -140,12 +140,12 @@ class AdminControllerTest {
         }
 
         @Test
-        @DisplayName("Lève BadRequestException si pas de consentement")
+        @DisplayName("Lève AccessDeniedException si pas de consentement")
         void shouldThrowIfNoConsent() {
             when(userService.findById(1L)).thenReturn(testUser);
 
             assertThatThrownBy(() -> controller.getUserTreatmentPlans(1L))
-                    .isInstanceOf(BadRequestException.class)
+                    .isInstanceOf(AccessDeniedException.class)
                     .hasMessageContaining("consent");
         }
     }

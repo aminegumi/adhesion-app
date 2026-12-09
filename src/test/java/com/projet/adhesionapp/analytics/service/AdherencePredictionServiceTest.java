@@ -91,7 +91,6 @@ class AdherencePredictionServiceTest {
             when(testSessionRepository.findByUserIdAndStatusOrderBySubmittedAtDesc(anyLong(), any()))
                     .thenReturn(List.of());
             when(medicationRepository.findActiveMedicationsByUserId(anyLong())).thenReturn(List.of());
-            when(aiService.generateCompletion(anyString(), anyString())).thenReturn("Recommendations");
 
             AdherencePredictionDto result = adherencePredictionService.predictAdherence(1L);
 
@@ -121,7 +120,6 @@ class AdherencePredictionServiceTest {
             when(testSessionRepository.findByUserIdAndStatusOrderBySubmittedAtDesc(anyLong(), any()))
                     .thenReturn(List.of());
             when(medicationRepository.findActiveMedicationsByUserId(anyLong())).thenReturn(List.of());
-            when(aiService.generateCompletion(anyString(), anyString())).thenReturn("Recommendations");
 
             AdherencePredictionDto result = adherencePredictionService.predictAdherence(1L);
 
@@ -144,7 +142,6 @@ class AdherencePredictionServiceTest {
                     Medication.builder().id(3L).name("Med3").timesPerDay(2).build()
             );
             when(medicationRepository.findActiveMedicationsByUserId(anyLong())).thenReturn(medications);
-            when(aiService.generateCompletion(anyString(), anyString())).thenReturn("Recommendations");
 
             AdherencePredictionDto result = adherencePredictionService.predictAdherence(1L);
 
@@ -154,21 +151,20 @@ class AdherencePredictionServiceTest {
         }
 
         @Test
-        @DisplayName("Should handle AI service failure with fallback")
-        void shouldHandleAIServiceFailureWithFallback() {
+        @DisplayName("Should use local disclaimer without a provider call")
+        void shouldUseLocalDisclaimerWithoutProvider() {
             when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
             when(doseLogRepository.findByUserIdAndScheduledDateBetweenOrderByScheduledDateAscScheduledTimeAsc(
                     anyLong(), any(LocalDate.class), any(LocalDate.class))).thenReturn(List.of());
             when(testSessionRepository.findByUserIdAndStatusOrderBySubmittedAtDesc(anyLong(), any()))
                     .thenReturn(List.of());
             when(medicationRepository.findActiveMedicationsByUserId(anyLong())).thenReturn(List.of());
-            when(aiService.generateCompletion(anyString(), anyString()))
-                    .thenThrow(new RuntimeException("AI service error"));
 
             AdherencePredictionDto result = adherencePredictionService.predictAdherence(1L);
 
             assertNotNull(result);
-            assertNotNull(result.recommendations());
+            assertTrue(result.recommendations().contains("Educational heuristic"));
+            verifyNoInteractions(aiService);
         }
     }
 
@@ -265,7 +261,6 @@ class AdherencePredictionServiceTest {
             when(testSessionRepository.findByUserIdAndStatusOrderBySubmittedAtDesc(anyLong(), eq(TestSessionStatus.INTERPRETED)))
                     .thenReturn(List.of(phq9Session));
             when(medicationRepository.findActiveMedicationsByUserId(anyLong())).thenReturn(List.of());
-            when(aiService.generateCompletion(anyString(), anyString())).thenReturn("Recommendations");
 
             AdherencePredictionDto result = adherencePredictionService.predictAdherence(1L);
 
@@ -291,7 +286,6 @@ class AdherencePredictionServiceTest {
             when(testSessionRepository.findByUserIdAndStatusOrderBySubmittedAtDesc(anyLong(), eq(TestSessionStatus.INTERPRETED)))
                     .thenReturn(List.of(gad7Session));
             when(medicationRepository.findActiveMedicationsByUserId(anyLong())).thenReturn(List.of());
-            when(aiService.generateCompletion(anyString(), anyString())).thenReturn("Recommendations");
 
             AdherencePredictionDto result = adherencePredictionService.predictAdherence(1L);
 
@@ -317,7 +311,6 @@ class AdherencePredictionServiceTest {
             when(testSessionRepository.findByUserIdAndStatusOrderBySubmittedAtDesc(anyLong(), eq(TestSessionStatus.INTERPRETED)))
                     .thenReturn(List.of(mmas8Session));
             when(medicationRepository.findActiveMedicationsByUserId(anyLong())).thenReturn(List.of());
-            when(aiService.generateCompletion(anyString(), anyString())).thenReturn("Recommendations");
 
             AdherencePredictionDto result = adherencePredictionService.predictAdherence(1L);
 
@@ -351,7 +344,6 @@ class AdherencePredictionServiceTest {
             when(testSessionRepository.findByUserIdAndStatusOrderBySubmittedAtDesc(anyLong(), any()))
                     .thenReturn(List.of());
             when(medicationRepository.findActiveMedicationsByUserId(anyLong())).thenReturn(List.of());
-            when(aiService.generateCompletion(anyString(), anyString())).thenReturn("Recommendations");
 
             AdherencePredictionDto result = adherencePredictionService.predictAdherence(1L);
 
@@ -375,7 +367,6 @@ class AdherencePredictionServiceTest {
             when(testSessionRepository.findByUserIdAndStatusOrderBySubmittedAtDesc(anyLong(), any()))
                     .thenReturn(List.of());
             when(medicationRepository.findActiveMedicationsByUserId(anyLong())).thenReturn(List.of());
-            when(aiService.generateCompletion(anyString(), anyString())).thenReturn("Recommendations");
 
             AdherencePredictionDto result = adherencePredictionService.predictAdherence(1L);
 

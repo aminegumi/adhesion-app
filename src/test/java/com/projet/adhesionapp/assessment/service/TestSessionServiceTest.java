@@ -67,6 +67,7 @@ class TestSessionServiceTest {
                 .id(1L)
                 .code("PHQ-9")
                 .title("Patient Health Questionnaire")
+                .active(true)
                 .questions(questions)
                 .build();
 
@@ -199,7 +200,7 @@ class TestSessionServiceTest {
                     List.of("Consider lifestyle changes", "Monitor symptoms")
             );
 
-            when(sessionRepo.findById(1L)).thenReturn(Optional.of(testSession));
+            when(sessionRepo.findForSubmission(1L)).thenReturn(Optional.of(testSession));
             when(scoringService.calculateTotalScore(testSession)).thenReturn(5);
             when(scoringService.interpretScore("PHQ-9", 5)).thenReturn(interpretation);
             when(sessionRepo.save(any(TestSession.class))).thenReturn(testSession);
@@ -220,7 +221,7 @@ class TestSessionServiceTest {
         @DisplayName("Should throw NotFoundException when session not found")
         void shouldThrowNotFoundExceptionWhenSessionNotFound() {
             // Given
-            when(sessionRepo.findById(999L)).thenReturn(Optional.empty());
+            when(sessionRepo.findForSubmission(999L)).thenReturn(Optional.empty());
 
             // When & Then
             assertThatThrownBy(() -> testSessionService.submitAnswers(999L, List.of()))
@@ -234,14 +235,14 @@ class TestSessionServiceTest {
             // Given
             testSession.setAnswers(new ArrayList<>());
             List<AnswerSubmissionDto> answers = List.of(
-                    new AnswerSubmissionDto(1L, 2, null)
+                    new AnswerSubmissionDto(1L, 2, null), new AnswerSubmissionDto(2L, 0, null), new AnswerSubmissionDto(3L, 0, null)
             );
 
             TestScoringService.TestInterpretation interpretation = new TestScoringService.TestInterpretation(
                     "Minimal", "Score of 2", "Minimal symptoms", List.of()
             );
 
-            when(sessionRepo.findById(1L)).thenReturn(Optional.of(testSession));
+            when(sessionRepo.findForSubmission(1L)).thenReturn(Optional.of(testSession));
             when(scoringService.calculateTotalScore(testSession)).thenReturn(2);
             when(scoringService.interpretScore("PHQ-9", 2)).thenReturn(interpretation);
             when(sessionRepo.save(any(TestSession.class))).thenReturn(testSession);
@@ -260,14 +261,14 @@ class TestSessionServiceTest {
             // Given
             testSession.setAnswers(new ArrayList<>());
             List<AnswerSubmissionDto> answers = List.of(
-                    new AnswerSubmissionDto(1L, 2, "I feel anxious in social situations")
+                    new AnswerSubmissionDto(1L, 2, "Synthetic answer"), new AnswerSubmissionDto(2L, 0, null), new AnswerSubmissionDto(3L, 0, null)
             );
 
             TestScoringService.TestInterpretation interpretation = new TestScoringService.TestInterpretation(
                     "Moderate", "Score description", "Interpretation", List.of()
             );
 
-            when(sessionRepo.findById(1L)).thenReturn(Optional.of(testSession));
+            when(sessionRepo.findForSubmission(1L)).thenReturn(Optional.of(testSession));
             when(scoringService.calculateTotalScore(testSession)).thenReturn(2);
             when(scoringService.interpretScore(anyString(), anyInt())).thenReturn(interpretation);
             when(sessionRepo.save(any(TestSession.class))).thenReturn(testSession);
@@ -294,17 +295,32 @@ class TestSessionServiceTest {
                     "Moderate", "Score description", "Interpretation", recommendations
             );
 
-            when(sessionRepo.findById(1L)).thenReturn(Optional.of(testSession));
-            when(scoringService.calculateTotalScore(any())).thenReturn(10);
+            when(sessionRepo.findForSubmission(1L)).thenReturn(Optional.of(testSession));
+            when(scoringService.calculateTotalScore(any())).thenReturn(6);
             when(scoringService.interpretScore(anyString(), anyInt())).thenReturn(interpretation);
             when(sessionRepo.save(any(TestSession.class))).thenReturn(testSession);
 
             // When
-            TestResultDto result = testSessionService.submitAnswers(1L, List.of());
+            TestResultDto result = testSessionService.submitAnswers(1L, List.of(new AnswerSubmissionDto(1L, 2, null), new AnswerSubmissionDto(2L, 2, null), new AnswerSubmissionDto(3L, 2, null)));
 
             // Then
             assertThat(result.recommendations()).hasSize(3);
             assertThat(result.recommendations()).contains("Practice mindfulness");
+        }
+
+        @Test void rejectsIncompleteDuplicateAndOutOfRangeAnswersBeforeSaving() {
+            when(sessionRepo.findForSubmission(1L)).thenReturn(Optional.of(testSession));
+            var invalid = List.of(
+                List.of(new AnswerSubmissionDto(1L,1,null)),
+                List.of(new AnswerSubmissionDto(1L,1,null),new AnswerSubmissionDto(1L,1,null),new AnswerSubmissionDto(3L,1,null)),
+                List.of(new AnswerSubmissionDto(1L,99,null),new AnswerSubmissionDto(2L,1,null),new AnswerSubmissionDto(3L,1,null)));
+            for (var answers : invalid) {
+                assertThatThrownBy(() -> testSessionService.submitAnswers(1L,answers))
+                    .isInstanceOf(com.projet.adhesionapp.common.exception.BadRequestException.class);
+            }
+            assertThat(testSession.getAnswers()).isEmpty();
+            verify(sessionRepo,never()).save(any());
+            verifyNoInteractions(userService,scoringService);
         }
     }
 
