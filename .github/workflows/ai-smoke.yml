@@ -1,0 +1,21 @@
+name: AI service smoke tests
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ai-backend/requirements.txt
+      - run: python -m pip install -r ai-backend/requirements.txt
+      - run: python -m compileall -q ai-backend
+      - run: python -m unittest discover -s ai-backend -p test_smoke.py -v
