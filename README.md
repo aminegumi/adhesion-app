@@ -53,4 +53,6 @@ The [security migration #119](https://github.com/aminegumi/ai-medication-adheren
 Administrator bootstrap is opt-in and does not reset existing users. Do not expose this prototype publicly or use real health data.
 
 ## Quality and limitations
+The complete standard Maven suite passed **567 tests, zero failures, zero errors and zero skipped** in [PR #123](https://github.com/aminegumi/ai-medication-adherence/pull/123). [CI report and JaCoCo artifact](https://github.com/aminegumi/ai-medication-adherence/actions/runs/48349368207). The separate historical Selenium profile is excluded. See [regression migration](docs/historical-test-migration.md).
+
 See [test report guide](TEST-REPORTS-README.md) and [quality plan](PAQ.md). Coverage targets in the plan are goals, not verified achieved scores. Before release: validate setup, pin dependencies, evaluate the scoring baseline on appropriate synthetic or authorized data, document limitations, and verify privacy, security, and third-party licenses. Configure API credentials through environment variables only; never commit them.
