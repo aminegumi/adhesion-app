@@ -2,6 +2,8 @@ name: Authentication foundation
 on:
   pull_request:
     branches: [develop]
+  push:
+    branches: [develop]
 permissions:
   contents: read
 jobs:
@@ -26,7 +28,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B -Dtest=SessionTokenServiceTest,AccessControlTest,AuthControllerTest,SecurityConfigTest,ResourceOwnershipIntegrationTest,SyntheticLlmRelayTest test
+      - run: mvn -B -Dtest=SessionTokenServiceTest,AccessControlTest,AuthControllerTest,SecurityConfigTest,ResourceOwnershipIntegrationTest,SyntheticLlmRelayTest,ScoringServiceTest,UserControllerTest test
   angular:
     runs-on: ubuntu-latest
     strategy:

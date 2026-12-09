@@ -24,6 +24,7 @@ import static org.mockito.Mockito.*;
 class UserControllerTest {
 
     @Mock private UserService userService;
+    @Mock private com.projet.adhesionapp.identity.security.SessionTokenService sessions;
     @InjectMocks private UserController controller;
 
     private User testUser;
@@ -114,6 +115,7 @@ class UserControllerTest {
         void shouldDeactivateUser() {
             controller.deactivate(1L);
             verify(userService).deactivate(1L);
+            verify(sessions).revokeAll(1L);
         }
 
         @Test
