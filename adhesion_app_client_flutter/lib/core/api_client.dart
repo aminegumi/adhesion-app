@@ -38,8 +38,7 @@ class ApiClient {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'email': email, 'password': password}),
     );
-    // debug print
-    print('Login ${res.statusCode}: ${res.body}');
+    // Never log login responses: they contain session tokens and user data.
     if (res.statusCode != 200) {
       final body = res.body.isNotEmpty ? res.body : 'Login failed';
       throw ApiException(res.statusCode, body);
@@ -207,7 +206,7 @@ class ApiClient {
             4;
       }
     } catch (e) {
-      print('Could not get profile for prediction: $e');
+      print('Could not get profile for prediction');
     }
 
     // Get adherence history
@@ -240,7 +239,7 @@ class ApiClient {
         daysStreak = streak;
       }
     } catch (e) {
-      print('Could not get adherence history for prediction: $e');
+      print('Could not get adherence history for prediction');
     }
 
     // Get test history for test completion rate and average score
@@ -267,7 +266,7 @@ class ApiClient {
         }
       }
     } catch (e) {
-      print('Could not get test history for prediction: $e');
+      print('Could not get test history for prediction');
     }
 
     // Get treatment plan progress
@@ -288,7 +287,7 @@ class ApiClient {
         }
       }
     } catch (e) {
-      print('Could not get treatment plans for prediction: $e');
+      print('Could not get treatment plans for prediction');
     }
 
     final uri = Uri.parse('$baseUrl/api/predictions');
