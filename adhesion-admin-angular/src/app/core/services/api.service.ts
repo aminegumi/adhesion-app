@@ -1,177 +1,55 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { 
-  Patient, 
-  Test, 
-  AssessmentSession, 
-  PsychologicalProfile,
-  Recommendation,
-  TreatmentPlan,
-  AdherencePrediction,
-  DashboardStats,
-  AdherenceTrend,
-  ProfileDistribution,
-  ProfileScore
-} from '../models';
 
-@Injectable({
-  providedIn: 'root'
-})
+export interface Account {
+  id: number;
+  displayName: string;
+  email: string;
+  role: 'USER' | 'ADMIN';
+  active: boolean;
+  consentGiven: boolean;
+  createdAt: string;
+}
+export interface CatalogTest {
+  id: number; code: string; title: string; version: string; active: boolean;
+}
+export interface CatalogQuestion {
+  id: number; code: string; text: string; minScore: number; maxScore: number;
+  orderIndex: number; reverseScored: boolean;
+}
+export interface AssessmentResult {
+  sessionId: number; testCode: string; testTitle: string; totalScore: number;
+  completedAt: string;
+}
+export interface TrackingPlan {
+  id: number; title: string; status: string; startDate: string; endDate: string;
+}
+
+@Injectable({ providedIn: 'root' })
 export class ApiService {
-  private baseUrl = environment.apiUrl;
-
-  constructor(private http: HttpClient) {}
-
-  // ========== PATIENTS ==========
-  getPatients(): Observable<Patient[]> {
-    return this.http.get<Patient[]>(`${this.baseUrl}/identity/users`);
+  private readonly http = inject(HttpClient);
+  private readonly base = environment.apiUrl;
+  getAccounts(): Observable<Account[]> {
+    return this.http.get<Account[]>(this.base + '/admin/users');
   }
-
-  getPatient(id: string): Observable<Patient> {
-    return this.http.get<Patient>(`${this.baseUrl}/identity/users/${id}`);
+  getPatients(): Observable<Account[]> {
+    return this.getAccounts().pipe(map(users => users.filter(u => u.role === 'USER')));
   }
-
-  createPatient(patient: Partial<Patient>): Observable<Patient> {
-    return this.http.post<Patient>(`${this.baseUrl}/identity/register`, patient);
+  setActive(id: number, active: boolean): Observable<void> {
+    return this.http.post<void>(this.base + '/users/' + id + (active ? '/activate' : '/deactivate'), {});
   }
-
-  updatePatient(id: string, patient: Partial<Patient>): Observable<Patient> {
-    return this.http.put<Patient>(`${this.baseUrl}/identity/users/${id}`, patient);
+  getTests(): Observable<CatalogTest[]> {
+    return this.http.get<CatalogTest[]>(this.base + '/tests');
   }
-
-  deletePatient(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/identity/users/${id}`);
+  getQuestions(id: number): Observable<CatalogQuestion[]> {
+    return this.http.get<CatalogQuestion[]>(this.base + '/questions/test/' + id);
   }
-
-  // ========== TESTS ==========
-  getTests(): Observable<Test[]> {
-    return this.http.get<Test[]>(`${this.baseUrl}/assessment/tests`);
+  getResults(id: number): Observable<AssessmentResult[]> {
+    return this.http.get<AssessmentResult[]>(this.base + '/admin/users/' + id + '/test-results');
   }
-
-  getTest(id: string): Observable<Test> {
-    return this.http.get<Test>(`${this.baseUrl}/assessment/tests/${id}`);
-  }
-
-  createTest(test: Partial<Test>): Observable<Test> {
-    return this.http.post<Test>(`${this.baseUrl}/assessment/tests`, test);
-  }
-
-  updateTest(id: string, test: Partial<Test>): Observable<Test> {
-    return this.http.put<Test>(`${this.baseUrl}/assessment/tests/${id}`, test);
-  }
-
-  deleteTest(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/assessment/tests/${id}`);
-  }
-
-  // ========== ASSESSMENT SESSIONS ==========
-  getSessions(): Observable<AssessmentSession[]> {
-    return this.http.get<AssessmentSession[]>(`${this.baseUrl}/assessment/sessions`);
-  }
-
-  getSessionsByUser(userId: string): Observable<AssessmentSession[]> {
-    return this.http.get<AssessmentSession[]>(`${this.baseUrl}/assessment/sessions/user/${userId}`);
-  }
-
-  getSession(id: string): Observable<AssessmentSession> {
-    return this.http.get<AssessmentSession>(`${this.baseUrl}/assessment/sessions/${id}`);
-  }
-
-  getSessionScores(sessionId: string): Observable<ProfileScore[]> {
-    return this.http.get<ProfileScore[]>(`${this.baseUrl}/assessment/sessions/${sessionId}/scores`);
-  }
-
-  // ========== PSYCHOLOGICAL PROFILES ==========
-  getProfiles(): Observable<PsychologicalProfile[]> {
-    return this.http.get<PsychologicalProfile[]>(`${this.baseUrl}/profiles`);
-  }
-
-  getProfilesByUser(userId: string): Observable<PsychologicalProfile[]> {
-    return this.http.get<PsychologicalProfile[]>(`${this.baseUrl}/profiles/user/${userId}`);
-  }
-
-  getProfile(id: string): Observable<PsychologicalProfile> {
-    return this.http.get<PsychologicalProfile>(`${this.baseUrl}/profiles/${id}`);
-  }
-
-  createProfile(profile: Partial<PsychologicalProfile>): Observable<PsychologicalProfile> {
-    return this.http.post<PsychologicalProfile>(`${this.baseUrl}/profiles`, profile);
-  }
-
-  // ========== RECOMMENDATIONS ==========
-  getRecommendations(): Observable<Recommendation[]> {
-    return this.http.get<Recommendation[]>(`${this.baseUrl}/recommendations`);
-  }
-
-  getRecommendationsByUser(userId: string): Observable<Recommendation[]> {
-    return this.http.get<Recommendation[]>(`${this.baseUrl}/recommendations/user/${userId}`);
-  }
-
-  createRecommendation(recommendation: Partial<Recommendation>): Observable<Recommendation> {
-    return this.http.post<Recommendation>(`${this.baseUrl}/recommendations`, recommendation);
-  }
-
-  // ========== TREATMENT PLANS ==========
-  getTreatmentPlans(): Observable<TreatmentPlan[]> {
-    return this.http.get<TreatmentPlan[]>(`${this.baseUrl}/treatment-plans`);
-  }
-
-  getTreatmentPlansByUser(userId: string): Observable<TreatmentPlan[]> {
-    return this.http.get<TreatmentPlan[]>(`${this.baseUrl}/treatment-plans/user/${userId}`);
-  }
-
-  getTreatmentPlan(id: string): Observable<TreatmentPlan> {
-    return this.http.get<TreatmentPlan>(`${this.baseUrl}/treatment-plans/${id}`);
-  }
-
-  createTreatmentPlan(plan: Partial<TreatmentPlan>): Observable<TreatmentPlan> {
-    return this.http.post<TreatmentPlan>(`${this.baseUrl}/treatment-plans`, plan);
-  }
-
-  // ========== PREDICTIONS ==========
-  getPredictions(): Observable<AdherencePrediction[]> {
-    return this.http.get<AdherencePrediction[]>(`${this.baseUrl}/prediction/history`);
-  }
-
-  getPredictionsByUser(userId: string): Observable<AdherencePrediction[]> {
-    return this.http.get<AdherencePrediction[]>(`${this.baseUrl}/prediction/history/${userId}`);
-  }
-
-  runPrediction(userId: string): Observable<AdherencePrediction> {
-    return this.http.post<AdherencePrediction>(`${this.baseUrl}/prediction/predict`, { userId });
-  }
-
-  // ========== ANALYTICS ==========
-  getDashboardStats(): Observable<DashboardStats> {
-    return this.http.get<DashboardStats>(`${this.baseUrl}/analytics/dashboard`);
-  }
-
-  getAdherenceTrends(from: string, to: string): Observable<AdherenceTrend[]> {
-    return this.http.get<AdherenceTrend[]>(`${this.baseUrl}/analytics/adherence/trends`, {
-      params: { from, to }
-    });
-  }
-
-  getProfileDistribution(): Observable<ProfileDistribution[]> {
-    return this.http.get<ProfileDistribution[]>(`${this.baseUrl}/analytics/profiles/distribution`);
-  }
-
-  // ========== AI SERVICES ==========
-  generateMotivation(userId: string, context: string): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${this.baseUrl}/ai/motivation`, { userId, context });
-  }
-
-  generateRecommendations(userId: string, profileId: string): Observable<Recommendation[]> {
-    return this.http.post<Recommendation[]>(`${this.baseUrl}/ai/recommendations`, { userId, profileId });
-  }
-
-  generateTreatmentPlan(userId: string, profileId: string, durationDays: number): Observable<TreatmentPlan> {
-    return this.http.post<TreatmentPlan>(`${this.baseUrl}/ai/treatment-plan`, { 
-      userId, 
-      profileId, 
-      durationDays 
-    });
+  getPlans(id: number): Observable<TrackingPlan[]> {
+    return this.http.get<TrackingPlan[]>(this.base + '/admin/users/' + id + '/treatment-plans');
   }
 }

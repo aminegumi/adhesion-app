@@ -20,24 +20,13 @@ import { CommonModule } from '@angular/common';
         </a>
         <a routerLink="/patients" routerLinkActive="active" class="nav-item">
           <span class="material-icons">people</span>
-          <span>Patients</span>
+          <span>Accounts</span>
         </a>
         <a routerLink="/tests" routerLinkActive="active" class="nav-item">
           <span class="material-icons">assignment</span>
           <span>Tests</span>
         </a>
-        <a routerLink="/profiles" routerLinkActive="active" class="nav-item">
-          <span class="material-icons">psychology</span>
-          <span>Profiles</span>
-        </a>
-        <a routerLink="/treatment-plans" routerLinkActive="active" class="nav-item">
-          <span class="material-icons">healing</span>
-          <span>Treatment Plans</span>
-        </a>
-        <a routerLink="/analytics" routerLinkActive="active" class="nav-item">
-          <span class="material-icons">analytics</span>
-          <span>Analytics</span>
-        </a>
+
       </nav>
       
       <div class="sidebar-footer">

@@ -14,7 +14,7 @@ import { AuthService } from '../../../core/services/auth.service';
         <div class="login-header">
           <span class="material-icons logo-icon">psychology</span>
           <h1>Adhesion Admin</h1>
-          <p>Sign in to manage patients and analytics</p>
+          <p>Sign in to the local administration demo</p>
         </div>
         
         @if (error()) {
@@ -58,7 +58,7 @@ import { AuthService } from '../../../core/services/auth.service';
         </form>
         
         <div class="login-footer">
-          <p>Demo credentials: admin&#64;test.com / admin123</p>
+          <p>Use your explicitly configured local administrator account.</p>
         </div>
       </div>
     </div>
@@ -70,7 +70,7 @@ import { AuthService } from '../../../core/services/auth.service';
       align-items: center;
       justify-content: center;
       background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4f46e5 100%);
-      margin-left: -260px;
+      margin-left: 0;
     }
     
     .login-card {
@@ -141,6 +141,7 @@ export class LoginComponent {
 
     this.authService.login({ email: this.email, password: this.password }).subscribe({
       next: () => {
+        this.password = '';
         this.router.navigate(['/dashboard']);
       },
       error: (err) => {

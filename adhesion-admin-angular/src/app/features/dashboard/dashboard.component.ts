@@ -1,274 +1,48 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { BaseChartDirective } from 'ng2-charts';
-import { ChartConfiguration, ChartData } from 'chart.js';
-import { ApiService } from '../../core/services/api.service';
-import { DashboardStats, Patient, PsychologicalProfile } from '../../core/models';
+import { forkJoin } from 'rxjs';
+import { ApiService, Account, CatalogTest } from '../../core/services/api.service';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, BaseChartDirective],
+  imports: [CommonModule, RouterLink],
   template: `
-    <div class="dashboard">
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-4">
-        <div class="stat-card">
-          <div class="icon" style="background: #dbeafe;">
-            <span class="material-icons" style="color: #3b82f6;">people</span>
-          </div>
-          <div class="value">{{ stats()?.totalPatients || 0 }}</div>
-          <div class="label">Total Patients</div>
-        </div>
-        
-        <div class="stat-card">
-          <div class="icon" style="background: #d1fae5;">
-            <span class="material-icons" style="color: #10b981;">verified</span>
-          </div>
-          <div class="value">{{ stats()?.averageAdherence || 0 }}%</div>
-          <div class="label">Avg. Adherence</div>
-        </div>
-        
-        <div class="stat-card">
-          <div class="icon" style="background: #fef3c7;">
-            <span class="material-icons" style="color: #f59e0b;">assignment</span>
-          </div>
-          <div class="value">{{ stats()?.completedAssessments || 0 }}</div>
-          <div class="label">Completed Tests</div>
-        </div>
-        
-        <div class="stat-card">
-          <div class="icon" style="background: #fee2e2;">
-            <span class="material-icons" style="color: #ef4444;">warning</span>
-          </div>
-          <div class="value">{{ stats()?.highRiskPatients || 0 }}</div>
-          <div class="label">High Risk Patients</div>
-        </div>
-      </div>
-      
-      <!-- Charts Row -->
-      <div class="grid grid-cols-2">
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Adherence Trends</h3>
-          </div>
-          <canvas baseChart
-            [data]="adherenceChartData"
-            [options]="lineChartOptions"
-            type="line">
-          </canvas>
-        </div>
-        
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Profile Distribution</h3>
-          </div>
-          <canvas baseChart
-            [data]="profileChartData"
-            [options]="doughnutChartOptions"
-            type="doughnut">
-          </canvas>
-        </div>
-      </div>
-      
-      <!-- Recent Activity -->
-      <div class="grid grid-cols-2">
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Recent Patients</h3>
-            <a routerLink="/patients" class="btn btn-secondary">View All</a>
-          </div>
-          
-          @if (recentPatients().length === 0) {
-            <div class="empty-state">
-              <span class="material-icons icon">people</span>
-              <h3>No patients yet</h3>
-              <p>Patients will appear here once registered</p>
-            </div>
-          } @else {
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Profile</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (patient of recentPatients(); track patient.id) {
-                  <tr>
-                    <td>{{ patient.firstName }} {{ patient.lastName }}</td>
-                    <td>{{ patient.email }}</td>
-                    <td>
-                      <span class="badge" [ngClass]="getProfileBadgeClass(patient.profileType)">
-                        {{ patient.profileType || 'Pending' }}
-                      </span>
-                    </td>
-                    <td>
-                      <span class="badge badge-success">Active</span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </div>
-        
-        <div class="card">
-          <div class="card-header">
-            <h3 class="card-title">Recent Profiles</h3>
-            <a routerLink="/profiles" class="btn btn-secondary">View All</a>
-          </div>
-          
-          @if (recentProfiles().length === 0) {
-            <div class="empty-state">
-              <span class="material-icons icon">psychology</span>
-              <h3>No profiles assessed</h3>
-              <p>Profiles will appear after assessments</p>
-            </div>
-          } @else {
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>Patient</th>
-                  <th>Profile Type</th>
-                  <th>Risk Level</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (profile of recentProfiles(); track profile.id) {
-                  <tr>
-                    <td>Patient {{ profile.userId.slice(0, 8) }}</td>
-                    <td>
-                      <span class="badge" [ngClass]="getProfileBadgeClass(profile.profileType)">
-                        {{ profile.profileType }}
-                      </span>
-                    </td>
-                    <td>
-                      <span class="badge" [ngClass]="getRiskBadgeClass(profile.riskLevel)">
-                        {{ profile.riskLevel }}
-                      </span>
-                    </td>
-                    <td>{{ profile.assessedAt | date:'short' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </div>
-      </div>
+    <div class="card"><h2>Local administration overview</h2>
+      <p>Educational prototype · fictional data only. Counts below come from the API, not sample statistics.</p>
+      <button class="btn btn-secondary" (click)="load()" [disabled]="loading()">Refresh</button>
     </div>
-  `,
-  styles: [`
-    .dashboard {
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
+    @if (loading()) { <p role="status">Loading dashboard…</p> }
+    @else if (error()) { <p role="alert">{{error()}}</p> }
+    @else {
+      <div class="grid grid-cols-4" style="margin-top:24px">
+        <div class="stat-card"><div class="value" data-testid="account-count">{{patients().length}}</div><div class="label">User accounts</div></div>
+        <div class="stat-card"><div class="value" data-testid="active-count">{{activeCount()}}</div><div class="label">Active accounts</div></div>
+        <div class="stat-card"><div class="value" data-testid="consented-count">{{consentedCount()}}</div><div class="label">Active accounts with sharing consent</div></div>
+        <div class="stat-card"><div class="value">{{tests().length}}</div><div class="label">Catalog tests</div></div>
+      </div>
+      <div class="card" style="margin-top:24px"><h3>Available workflows</h3>
+        <p><a routerLink="/patients">Account administration</a> · <a routerLink="/tests">Assessment catalog</a></p>
+        <p>Global clinical profiles, adherence statistics and risk distributions are not available in the audited API. No estimates are displayed.</p>
+      </div>
     }
-  `]
+  `
 })
 export class DashboardComponent implements OnInit {
   private api = inject(ApiService);
-
-  stats = signal<DashboardStats | null>(null);
-  recentPatients = signal<Patient[]>([]);
-  recentProfiles = signal<PsychologicalProfile[]>([]);
-
-  // Chart configurations
-  adherenceChartData: ChartData<'line'> = {
-    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
-    datasets: [
-      {
-        data: [72, 78, 75, 82],
-        label: 'Adherence %',
-        fill: true,
-        tension: 0.4,
-        borderColor: '#4f46e5',
-        backgroundColor: 'rgba(79, 70, 229, 0.1)'
-      }
-    ]
-  };
-
-  lineChartOptions: ChartConfiguration<'line'>['options'] = {
-    responsive: true,
-    plugins: {
-      legend: { display: false }
-    },
-    scales: {
-      y: { beginAtZero: true, max: 100 }
-    }
-  };
-
-  profileChartData: ChartData<'doughnut'> = {
-    labels: ['Resilient', 'Anxious', 'Depressive', 'Low Motivation', 'Mixed'],
-    datasets: [{
-      data: [35, 25, 15, 15, 10],
-      backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#6b7280', '#8b5cf6']
-    }]
-  };
-
-  doughnutChartOptions: ChartConfiguration<'doughnut'>['options'] = {
-    responsive: true,
-    plugins: {
-      legend: { position: 'bottom' }
-    }
-  };
-
-  ngOnInit(): void {
-    this.loadDashboardData();
-  }
-
-  loadDashboardData(): void {
-    // Load stats
-    this.api.getDashboardStats().subscribe({
-      next: (stats) => this.stats.set(stats),
-      error: () => {
-        // Use mock data if API not available
-        this.stats.set({
-          totalPatients: 156,
-          activePatients: 142,
-          totalTests: 12,
-          completedAssessments: 423,
-          averageAdherence: 78,
-          highRiskPatients: 23
-        });
-      }
+  patients = signal<Account[]>([]);
+  tests = signal<CatalogTest[]>([]);
+  loading = signal(true);
+  error = signal('');
+  activeCount = computed(() => this.patients().filter(p => p.active).length);
+  consentedCount = computed(() => this.patients().filter(p => p.active && p.consentGiven).length);
+  ngOnInit() { this.load(); }
+  load() {
+    this.loading.set(true); this.error.set('');
+    forkJoin({patients:this.api.getPatients(), tests:this.api.getTests()}).subscribe({
+      next: data => { this.patients.set(data.patients); this.tests.set(data.tests); this.loading.set(false); },
+      error: () => { this.patients.set([]); this.tests.set([]); this.error.set('Dashboard unavailable. Refresh to retry.'); this.loading.set(false); }
     });
-
-    // Load recent patients
-    this.api.getPatients().subscribe({
-      next: (patients) => this.recentPatients.set(patients.slice(0, 5)),
-      error: () => this.recentPatients.set([])
-    });
-
-    // Load recent profiles
-    this.api.getProfiles().subscribe({
-      next: (profiles) => this.recentProfiles.set(profiles.slice(0, 5)),
-      error: () => this.recentProfiles.set([])
-    });
-  }
-
-  getProfileBadgeClass(profileType?: string): string {
-    const classes: Record<string, string> = {
-      'RESILIENT': 'badge-success',
-      'ANXIOUS': 'badge-warning',
-      'DEPRESSIVE': 'badge-danger',
-      'LOW_MOTIVATION': 'badge-info',
-      'MIXED': 'badge-info',
-      'COMPLEX': 'badge-danger'
-    };
-    return classes[profileType || ''] || 'badge-info';
-  }
-
-  getRiskBadgeClass(riskLevel: string): string {
-    const classes: Record<string, string> = {
-      'LOW': 'badge-success',
-      'MEDIUM': 'badge-warning',
-      'HIGH': 'badge-danger'
-    };
-    return classes[riskLevel] || 'badge-info';
   }
 }

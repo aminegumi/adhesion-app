@@ -13,10 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
       </div>
       
       <div class="header-right">
-        <button class="notification-btn">
-          <span class="material-icons">notifications</span>
-          <span class="badge">3</span>
-        </button>
+
         
         <div class="user-menu">
           <div class="avatar">
@@ -26,7 +23,7 @@ import { AuthService } from '../../../core/services/auth.service';
             <span class="user-name">{{ authService.currentUser()?.firstName || 'Admin' }}</span>
             <span class="user-role">Administrator</span>
           </div>
-          <button class="logout-btn" (click)="logout()">
+          <button class="logout-btn" aria-label="Sign out" (click)="logout()">
             <span class="material-icons">logout</span>
           </button>
         </div>
@@ -135,13 +132,13 @@ export class HeaderComponent {
     const path = window.location.pathname;
     const titles: Record<string, string> = {
       '/dashboard': 'Dashboard',
-      '/patients': 'Patients',
+      '/patients': 'Accounts',
       '/tests': 'Psychological Tests',
       '/profiles': 'Psychological Profiles',
       '/treatment-plans': 'Treatment Plans',
       '/analytics': 'Analytics'
     };
-    return titles[path] || 'Dashboard';
+    return path.startsWith('/patients/') ? 'Account details' : (titles[path] || 'Dashboard');
   }
 
   logout(): void {
