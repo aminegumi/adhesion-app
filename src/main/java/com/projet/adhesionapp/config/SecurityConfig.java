@@ -93,6 +93,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/treatment-plans/medications/{medicationId}").access(resource(ownership,"planMedication","medicationId"))
                 .requestMatchers(HttpMethod.DELETE, "/api/treatment-plans/medications/{medicationId}").access(resource(ownership,"planMedication","medicationId"))
                 .requestMatchers(HttpMethod.POST, "/api/treatment-plans/{planId}/sync-medications").access(resource(ownership,"plan","planId"))
+                .requestMatchers(HttpMethod.POST, "/api/ai/demo/EXPLAIN_SCORE",
+                    "/api/ai/demo/COMPARE_MODELS").authenticated()
                 // Unreviewed resources and external AI endpoints remain closed.
                 .anyRequest().denyAll());
         return http.build();

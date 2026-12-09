@@ -14,4 +14,34 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B -Dtest=SessionTokenServiceTest,AccessControlTest,AuthControllerTest,SecurityConfigTest,ResourceOwnershipIntegrationTest test
+      - run: mvn -B -Dtest=SessionTokenServiceTest,AccessControlTest,AuthControllerTest,SecurityConfigTest,ResourceOwnershipIntegrationTest,SyntheticLlmRelayTest test
+  angular:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [adhesion-web-angular, adhesion-admin-angular]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci
+      - run: npm run build
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: adhesion_app_client_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.5'
+          channel: stable
+      - run: flutter pub get
+      - run: flutter test test/session_http_client_test.dart
