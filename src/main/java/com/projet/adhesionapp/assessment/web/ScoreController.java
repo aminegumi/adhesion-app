@@ -14,9 +14,10 @@ public class ScoreController {
     private final ScoringService scoringService;
 
     @PostMapping("/{sessionId}/compute/{dimension}")
-    public ProfileScore compute(
+    public com.projet.adhesionapp.assessment.model.ProfileScoreDto compute(
             @PathVariable Long sessionId,
             @PathVariable String dimension) {
-        return scoringService.computeScore(sessionId, dimension);
+        ProfileScore result = scoringService.computeScore(sessionId, dimension);
+        return new com.projet.adhesionapp.assessment.model.ProfileScoreDto(result.getDimension(), result.getScore());
     }
 }

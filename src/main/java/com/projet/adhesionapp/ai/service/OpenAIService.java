@@ -41,63 +41,9 @@ public class OpenAIService {
          * OpenRouter API.
          */
         public String generateCompletion(String systemPrompt, String userMessage) {
-                try {
-                        log.info("Calling OpenRouter API with model: {}", model);
-
-                        // Build messages array in OpenAI-compatible format
-                        List<Map<String, String>> messages = List.of(
-                                        Map.of("role", "system", "content", systemPrompt),
-                                        Map.of("role", "user", "content", userMessage)
-                        );
-
-                        Map<String, Object> requestBody = Map.of(
-                                        "model", model,
-                                        "messages", messages,
-                                        "max_tokens", maxTokens,
-                                        "temperature", 0.7,
-                                        "top_p", 0.95
-                        );
-
-                        String response = openRouterWebClient.post()
-                                        .uri("/chat/completions")
-                                        .bodyValue(requestBody)
-                                        .retrieve()
-                                        .bodyToMono(String.class)
-                                        .block();
-
-                        log.debug("OpenRouter API response: {}", response);
-
-                        // Parse the response to extract the text (OpenAI-compatible format)
-                        JsonNode jsonNode = objectMapper.readTree(response);
-                        JsonNode choices = jsonNode.get("choices");
-                        if (choices != null && choices.isArray() && choices.size() > 0) {
-                                JsonNode message = choices.get(0).get("message");
-                                if (message != null) {
-                                        JsonNode content = message.get("content");
-                                        if (content != null) {
-                                                String text = content.asText();
-                                                log.info("OpenRouter API call successful, response length: {}",
-                                                                text.length());
-                                                return text;
-                                        }
-                                }
-                        }
-
-                        log.error("Unexpected OpenRouter API response format: {}", response);
-                        throw new RuntimeException("Failed to parse OpenRouter API response");
-
-                } catch (WebClientResponseException e) {
-                        log.error("OpenRouter API HTTP error: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
-                        if (e.getStatusCode().value() == 429) {
-                                throw new RuntimeException(
-                                                "AI service rate limit exceeded. Please try again in a few seconds.",
-                                                e);
-                        }
-                        throw new RuntimeException("AI service error: " + e.getMessage(), e);
-                } catch (Exception e) {
-                        log.error("Error calling OpenRouter API: {}", e.getMessage(), e);
-                        throw new RuntimeException("Failed to generate AI response: " + e.getMessage(), e);
-                }
+                // Legacy prompts may contain identities and health data. Never forward them.
+                // Only SyntheticLlmRelay may make external provider calls.
+                throw new IllegalStateException("Legacy personalized AI is disabled; use the synthetic demo.");
         }
 
         /**

@@ -52,7 +52,7 @@ public class AdminController {
         
         // Check if user has given consent
         if (!Boolean.TRUE.equals(user.getConsentGiven())) {
-            throw new BadRequestException("User has not given data sharing consent");
+            throw new org.springframework.security.access.AccessDeniedException("Data sharing consent required");
         }
         
         List<TestResultDto> results = testSessionService.getPatientTestHistory(userId);
@@ -68,7 +68,7 @@ public class AdminController {
         
         // Check if user has given consent
         if (!Boolean.TRUE.equals(user.getConsentGiven())) {
-            throw new BadRequestException("User has not given data sharing consent");
+            throw new org.springframework.security.access.AccessDeniedException("Data sharing consent required");
         }
         
         List<TreatmentPlan> plans = treatmentPlanService.getUserPlans(userId);

@@ -19,8 +19,8 @@ EMOTIEFF_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'EmotiE
 if EMOTIEFF_PATH not in sys.path:
     sys.path.insert(0, EMOTIEFF_PATH)
 
-app = Flask(__name__, static_url_path='/static')
-CORS(app)
+app = Flask(__name__, static_folder=None)
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024
 
 # Camera lock for thread safety
 camera_lock = threading.Lock()
@@ -35,7 +35,7 @@ try:
     import onnxruntime as ort
     ONNX_MODEL_PATH = os.path.join(EMOTIEFF_PATH, 'models', 'affectnet_emotions', 'onnx', 'enet_b0_8_best_vgaf.onnx')
     
-    if os.path.exists(ONNX_MODEL_PATH):
+    if False and os.path.exists(ONNX_MODEL_PATH):  # Historical inference is retired
         onnx_session = ort.InferenceSession(ONNX_MODEL_PATH, providers=['CPUExecutionProvider'])
         model_loaded = True
         print("✅ ONNX Emotion Detection loaded successfully!")
@@ -93,7 +93,7 @@ emotion_history = []
 cached_box = None
 
 # OpenRouter API Configuration
-OPENROUTER_API_KEY = os.environ.get('OPENROUTER_API_KEY', '').strip()
+OPENROUTER_API_KEY = ''  # Legacy provider disabled
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_MODEL = "google/gemini-2.0-flash-001"
 
@@ -116,31 +116,8 @@ def get_camera():
         return cam
 
 def call_openrouter(messages, max_tokens=1000):
-    """Call OpenRouter API with given messages"""
-    if not OPENROUTER_API_KEY:
-        return "AI service is unavailable: API credentials are not configured."
-    headers = {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "http://localhost:5000",
-        "X-Title": "Adhesion Mental Health Assistant"
-    }
-    
-    payload = {
-        "model": OPENROUTER_MODEL,
-        "messages": messages,
-        "max_tokens": max_tokens,
-        "temperature": 0.7,
-    }
-    
-    try:
-        response = requests.post(OPENROUTER_API_URL, headers=headers, json=payload, timeout=30)
-        response.raise_for_status()
-        result = response.json()
-        return result['choices'][0]['message']['content']
-    except Exception as e:
-        print(f"OpenRouter API error: {e}")
-        return "I'm here to support you. How can I help you today?"
+    """Legacy arbitrary prompts are never transmitted, even with credentials."""
+    return "Legacy AI disabled: credentials are not used; use the authenticated synthetic Java demo."
 
 def detect_faces(frame):
     """Detect faces using OpenCV cascade"""
@@ -343,125 +320,34 @@ def bot_answer(question, current_mood, conversation_history=None):
     response = call_openrouter(messages)
     return clean_text(response)
 
-# Routes
+# Explicit local-only public status and retired historical routes.
 @app.route('/')
 def index():
-    return jsonify({
-        'status': 'Adhesion AI Backend running',
-        'emotion_model': 'EmotiEffLib ONNX' if model_loaded else 'Face Detection Only',
-        'camera': cam is not None and cam.isOpened() if cam else False
-    })
-
-@app.route('/video')
-def video():
-    """Video streaming route"""
-    return Response(detection(), mimetype='multipart/x-mixed-replace; boundary=frame')
-
-@app.route('/chat', methods=['POST'])
-def chat():
-    """Handle chat messages"""
-    data = request.json
-    user_message = data.get('message', '')
-    conversation_history = data.get('history', [])
-    
-    current_emotion = max_emotion or 'Neutral'
-    bot_response = bot_answer(user_message, current_emotion, conversation_history)
-    
-    return jsonify({
-        'bot_message': bot_response,
-        'detected_emotion': current_emotion,
-        'timestamp': time.time()
-    })
-
-@app.route('/emotion', methods=['GET'])
-def get_emotion():
-    """Get current detected emotion"""
-    global max_emotion, emotion_confidence, emotion_history
-    
-    return jsonify({
-        'emotion': max_emotion or 'Neutral',
-        'confidence': emotion_confidence,
-        'model_active': model_loaded,
-        'model_type': 'EmotiEffLib' if model_loaded else 'face-detection',
-        'history': emotion_history[-10:] if emotion_history else []
-    })
-
-@app.route('/motivation', methods=['POST'])
-def get_motivation():
-    """Generate motivational message"""
-    data = request.json
-    user_context = data.get('context', 'general wellbeing')
-    
-    current_emotion = max_emotion or 'Neutral'
-    
-    prompt = f"""Give a brief, powerful motivational message about {user_context}. 
-    Be warm, supportive, and inspiring. Keep it under 80 words. No asterisks."""
-    
-    messages = [
-        {"role": "system", "content": "You are a supportive wellness coach."},
-        {"role": "user", "content": prompt}
-    ]
-    
-    response = call_openrouter(messages, max_tokens=150)
-    
-    return jsonify({
-        'motivation': clean_text(response),
-        'emotion': current_emotion,
-        'timestamp': time.time()
-    })
-
-@app.route('/analyze-text', methods=['POST'])
-def analyze_text():
-    """Analyze text for emotional content"""
-    data = request.json
-    text = data.get('text', '')
-    
-    if not text:
-        return jsonify({'error': 'No text provided'}), 400
-    
-    prompt = f"""Analyze this text's emotional tone. Return JSON with:
-- primary_emotion: main emotion (happy, sad, angry, fearful, neutral, anxious)
-- confidence: number 0-1
-- analysis: brief observation (1 sentence)
-- recommendation: wellness suggestion (1 sentence)
-
-Text: "{text}"
-
-Return only valid JSON."""
-
-    messages = [
-        {"role": "system", "content": "You analyze emotions. Respond only with JSON."},
-        {"role": "user", "content": prompt}
-    ]
-    
-    response = call_openrouter(messages, max_tokens=200)
-    
-    try:
-        response = response.strip()
-        if response.startswith('```'):
-            response = re.sub(r'^```json?\n?', '', response)
-            response = re.sub(r'\n?```$', '', response)
-        result = json.loads(response)
-    except:
-        result = {
-            'primary_emotion': 'neutral',
-            'confidence': 0.5,
-            'analysis': 'I sense you have something on your mind.',
-            'recommendation': 'Take a moment to breathe and reflect.'
-        }
-    
-    return jsonify(result)
+    return jsonify({'status': 'Local AI engineering demo', 'emotion_model': 'disabled', 'camera': False})
 
 @app.route('/health', methods=['GET'])
 def health_check():
-    """Health check endpoint"""
-    camera = get_camera()
-    return jsonify({
-        'status': 'healthy',
-        'model_loaded': model_loaded,
-        'model_type': 'EmotiEffLib' if model_loaded else 'none',
-        'camera_available': camera.isOpened() if camera else False
-    })
+    return jsonify({'status': 'healthy', 'model_loaded': False, 'model_type': 'disabled', 'camera_available': False})
+
+@app.route('/video')
+def video():
+    return jsonify({'error': 'Camera streaming disabled'}), 410
+
+@app.route('/emotion', methods=['GET'])
+def get_emotion():
+    return jsonify({'error': 'Emotion inference disabled'}), 410
+
+@app.route('/chat', methods=['POST'])
+def chat():
+    return jsonify({'error': 'Use authenticated synthetic Java relay'}), 410
+
+@app.route('/motivation', methods=['POST'])
+def get_motivation():
+    return jsonify({'error': 'Use authenticated synthetic Java relay'}), 410
+
+@app.route('/analyze-text', methods=['POST'])
+def analyze_text():
+    return jsonify({'error': 'Personal text analysis disabled'}), 410
 
 if __name__ == '__main__':
     print("\n" + "="*50)

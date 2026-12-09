@@ -45,15 +45,23 @@ public class PsychologicalProfileService {
         Map<String, Double> dimensionScores = new HashMap<>();
 
         if (request.sessionIds() != null && !request.sessionIds().isEmpty()) {
+            if (request.sessionIds().size() > 100) throw new com.projet.adhesionapp.common.exception.BadRequestException("Too many session references");
             for (Long sessionId : request.sessionIds()) {
+                if (sessionId == null) throw new com.projet.adhesionapp.common.exception.BadRequestException("Missing session ID");
+                TestSession verified = testSessionRepository.findById(sessionId).orElseThrow(() ->
+                    new org.springframework.security.access.AccessDeniedException("Session unavailable"));
+                if (verified.getUser() == null || !user.getId().equals(verified.getUser().getId()) ||
+                    verified.getStatus() != com.projet.adhesionapp.assessment.domain.TestSessionStatus.INTERPRETED)
+                    throw new org.springframework.security.access.AccessDeniedException("Session unavailable");
                 // First try to get profile scores
                 List<ProfileScore> scores = profileScoreRepository.findBySessionId(sessionId);
                 for (ProfileScore score : scores) {
-                    dimensionScores.put(score.getDimension(), score.getScore());
+                    // The educational overall average is not a normalized clinical dimension.
+                    if (!"overall".equals(score.getDimension())) dimensionScores.put(score.getDimension(), score.getScore());
                 }
 
                 // Also extract dimension from test session directly
-                TestSession session = testSessionRepository.findById(sessionId).orElse(null);
+                TestSession session = verified;
                 if (session != null && session.getTotalScore() != null) {
                     String testCode = session.getTestDefinition().getCode();
                     // Map test codes to psychological dimensions
@@ -97,6 +105,8 @@ public class PsychologicalProfileService {
         if (request.healthLocusScore() != null)
             dimensionScores.put("healthLocus", request.healthLocusScore());
 
+        if (dimensionScores.values().stream().anyMatch(v -> v == null || !Double.isFinite(v) || v < 0 || v > 100))
+            throw new com.projet.adhesionapp.common.exception.BadRequestException("Scores must be finite and between 0 and 100");
         // Determine profile type based on scores
         String profileType = determineProfileType(dimensionScores);
 
@@ -213,32 +223,11 @@ public class PsychologicalProfileService {
     }
 
     private String generateSummary(String patientName, String profileType, Map<String, Double> scores) {
-        try {
-            String scoresSummary = scores.entrySet().stream()
-                    .map(e -> e.getKey() + ": " + String.format("%.1f", e.getValue()))
-                    .collect(Collectors.joining(", "));
-
-            String systemPrompt = "You are a clinical psychologist. Generate a brief 2-3 sentence summary of a patient's psychological profile. Be professional and compassionate.";
-            String userMessage = String.format("Patient: %s\nProfile Type: %s\nScores: %s\n\nGenerate a brief summary.",
-                    patientName, profileType, scoresSummary);
-
-            return openAIService.generateCompletion(systemPrompt, userMessage);
-        } catch (Exception e) {
-            log.warn("Failed to generate AI summary, using default", e);
-            return String.format("Profile type: %s. Further evaluation recommended.", profileType);
-        }
+        return "Educational heuristic profile, not a diagnosis. No external model call.";
     }
 
     private String generateDetailedInterpretation(String patientName, String profileType, Map<String, Double> scores) {
-        try {
-            List<String> dimensions = new ArrayList<>(scores.keySet());
-            List<Double> scoreValues = new ArrayList<>(scores.values());
-
-            return openAIService.analyzeTestResults(profileType, dimensions, scoreValues, null);
-        } catch (Exception e) {
-            log.warn("Failed to generate detailed interpretation", e);
-            return "Detailed interpretation pending review.";
-        }
+        return "Clinical interpretation is outside the scope of this demonstration.";
     }
 
     /**

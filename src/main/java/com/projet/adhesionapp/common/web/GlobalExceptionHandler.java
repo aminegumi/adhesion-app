@@ -43,6 +43,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(body);
     }
 
+    @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCredentials() {
+        return build(HttpStatus.UNAUTHORIZED, "Invalid credentials", Map.of());
+    }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleForbidden() {
+        return build(HttpStatus.FORBIDDEN, "Access denied", Map.of());
+    }
+
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(NotFoundException ex) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), Map.of());
@@ -71,6 +81,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleOther(Exception ex) {
         // Log the exception with full stack trace
         log.error("Unhandled exception occurred: {}", ex.getMessage(), ex);
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne du serveur: " + ex.getMessage(), Map.of());
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne du serveur", Map.of());
     }
 }

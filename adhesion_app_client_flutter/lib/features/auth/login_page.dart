@@ -132,7 +132,8 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       );
 
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('auth_token', resp.token);
+      await prefs.remove('auth_token');
+      _api.activateSession(resp.token);
 
       if (!mounted) return;
       

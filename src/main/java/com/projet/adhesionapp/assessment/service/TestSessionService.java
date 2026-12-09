@@ -30,6 +30,8 @@ public class TestSessionService {
                 TestDefinition test = testRepo.findWithQuestionsById(testId)
                                 .orElseThrow(() -> new NotFoundException("Test introuvable"));
 
+                if (!test.isActive() || test.getQuestions().isEmpty() || test.getQuestions().size() > 200)
+                        throw new com.projet.adhesionapp.common.exception.BadRequestException("Test unavailable");
                 TestSession session = TestSession.builder()
                                 .testDefinition(test)
                                 .user(user)
@@ -43,24 +45,29 @@ public class TestSessionService {
 
         @Transactional
         public TestResultDto submitAnswers(Long sessionId, List<AnswerSubmissionDto> answers) {
-                TestSession session = sessionRepo.findById(sessionId)
+                TestSession session = sessionRepo.findForSubmission(sessionId)
                                 .orElseThrow(() -> new NotFoundException("Session introuvable"));
-
-                // Save all answers
-                answers.forEach(dto -> {
-                        Answer answer = Answer.builder()
-                                        .session(session)
-                                        .question(new QuestionItem() {
-                                                {
-                                                        setId(dto.questionId());
-                                                }
-                                        })
-                                        .score(dto.score())
-                                        .value(dto.score()) // Set value for legacy column
-                                        .textResponse(dto.textResponse())
-                                        .build();
-                        session.addAnswer(answer);
-                });
+                if (session.getStatus() != TestSessionStatus.IN_PROGRESS || !session.getAnswers().isEmpty())
+                    throw new com.projet.adhesionapp.common.exception.BadRequestException("Session already submitted");
+                var questions = session.getTestDefinition().getQuestions().stream()
+                    .collect(java.util.stream.Collectors.toMap(QuestionItem::getId, q -> q));
+                if (questions.isEmpty() || questions.size() > 200 || answers == null || answers.size() != questions.size())
+                    throw new com.projet.adhesionapp.common.exception.BadRequestException("Answer each question exactly once");
+                var seen = new java.util.HashSet<Long>();
+                for (AnswerSubmissionDto dto : answers) {
+                    if (dto == null || dto.questionId() == null)
+                        throw new com.projet.adhesionapp.common.exception.BadRequestException("Missing question");
+                    QuestionItem question = questions.get(dto.questionId());
+                    if (question == null || !seen.add(dto.questionId()) ||
+                        dto.score() < question.getMinScore() || dto.score() > question.getMaxScore() ||
+                        (dto.textResponse() != null && dto.textResponse().length() > 1000))
+                        throw new com.projet.adhesionapp.common.exception.BadRequestException("Invalid answer");
+                }
+                for (AnswerSubmissionDto dto : answers) {
+                    session.addAnswer(Answer.builder().session(session)
+                        .question(questions.get(dto.questionId())).score(dto.score())
+                        .value(dto.score()).textResponse(dto.textResponse()).build());
+                }
 
                 session.setSubmittedAt(Instant.now());
                 session.setStatus(TestSessionStatus.COMPLETED);
@@ -105,6 +112,8 @@ public class TestSessionService {
         public TestResultDto getTestResult(Long sessionId) {
                 TestSession session = sessionRepo.findById(sessionId)
                                 .orElseThrow(() -> new NotFoundException("Session introuvable"));
+                if (session.getStatus() != TestSessionStatus.INTERPRETED || session.getTotalScore() == null)
+                    throw new com.projet.adhesionapp.common.exception.BadRequestException("Session not completed");
                 return toResultDto(session);
         }
 

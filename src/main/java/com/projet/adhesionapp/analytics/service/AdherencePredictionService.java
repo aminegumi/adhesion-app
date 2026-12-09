@@ -509,43 +509,7 @@ public class AdherencePredictionService {
      */
     private String generateAIRecommendations(User user, double prediction, List<RiskFactorDto> riskFactors,
             BehavioralAnalysis behavioral) {
-        String systemPrompt = """
-                You are a medication adherence specialist providing personalized, evidence-based recommendations.
-                Be specific, actionable, and encouraging. Focus on practical behavioral strategies.
-                Format your response as a numbered list with 4-6 recommendations.
-                Keep each recommendation to 1-2 sentences.
-                """;
-
-        StringBuilder context = new StringBuilder();
-        context.append(String.format("Patient: %s\n", user.getDisplayName()));
-        context.append(String.format("Predicted adherence: %.0f%%\n", prediction * 100));
-        context.append(String.format("Current streak: %d doses\n", behavioral.currentStreak));
-        context.append(String.format("Best streak: %d doses\n", behavioral.bestStreak));
-        context.append(String.format("Average delay when taking meds: %.0f minutes\n", behavioral.averageDelay));
-
-        if (!riskFactors.isEmpty()) {
-            context.append("\nIdentified risk factors:\n");
-            for (RiskFactorDto rf : riskFactors) {
-                context.append(String.format("- %s (%s severity): %s\n", rf.factor(), rf.severity(), rf.description()));
-            }
-        }
-
-        if (!behavioral.skipReasonBreakdown.isEmpty()) {
-            context.append("\nSkip reasons:\n");
-            for (Map.Entry<String, Long> entry : behavioral.skipReasonBreakdown.entrySet()) {
-                context.append(String.format("- %s: %d times\n", entry.getKey(), entry.getValue()));
-            }
-        }
-
-        String userMessage = "Based on this patient's data, provide specific personalized recommendations to improve their medication adherence:\n\n"
-                + context;
-
-        try {
-            return aiService.generateCompletion(systemPrompt, userMessage);
-        } catch (Exception e) {
-            log.error("Failed to generate AI recommendations", e);
-            return generateFallbackRecommendations(prediction, riskFactors);
-        }
+        return "Educational heuristic only; no personalized medical recommendation or external model call.";
     }
 
     private String generateFallbackRecommendations(double prediction, List<RiskFactorDto> riskFactors) {

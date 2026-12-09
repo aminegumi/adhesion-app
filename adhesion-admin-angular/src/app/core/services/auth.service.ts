@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginRequest, LoginResponse, User } from '../models';
 
@@ -19,12 +19,14 @@ export class AuthService {
     private http: HttpClient,
     private router: Router
   ) {
+    localStorage.removeItem(this.TOKEN_KEY);
+    localStorage.removeItem(this.USER_KEY);
     this.loadStoredAuth();
   }
 
   private loadStoredAuth(): void {
-    const token = localStorage.getItem(this.TOKEN_KEY);
-    const userJson = localStorage.getItem(this.USER_KEY);
+    const token = sessionStorage.getItem(this.TOKEN_KEY);
+    const userJson = sessionStorage.getItem(this.USER_KEY);
     
     if (token && userJson) {
       try {
@@ -38,38 +40,47 @@ export class AuthService {
   }
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${environment.apiUrl}/identity/login`, credentials).pipe(
-      tap(response => {
-        localStorage.setItem(this.TOKEN_KEY, response.token);
+    type ApiLogin = {token: string; user: {id: number; email: string; displayName: string; role: string; createdAt?: string; updatedAt?: string}};
+    return this.http.post<ApiLogin>(`${environment.apiUrl}/auth/login`, credentials).pipe(
+      map(response => {
+        if (response.user.role !== 'ADMIN') {
+          this.http.post(`${environment.apiUrl}/auth/logout`, {}, {headers: {Authorization: `Bearer ${response.token}`}}).subscribe({error: () => {}});
+          throw new Error('Administrator access required');
+        }
+        const names = (response.user.displayName || '').split(' ');
         const user: User = {
-          id: response.userId,
-          email: response.email,
-          firstName: 'Admin',
-          lastName: 'User',
-          role: response.role as 'ADMIN' | 'PATIENT',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+          id: String(response.user.id), email: response.user.email,
+          firstName: names.shift() || '', lastName: names.join(' '),
+          role: 'ADMIN', createdAt: response.user.createdAt || '', updatedAt: response.user.updatedAt || ''
         };
-        localStorage.setItem(this.USER_KEY, JSON.stringify(user));
+        sessionStorage.setItem(this.TOKEN_KEY, response.token);
+        sessionStorage.setItem(this.USER_KEY, JSON.stringify(user));
         this.currentUser.set(user);
         this.isAuthenticated.set(true);
+        return {token: response.token, userId: user.id, email: user.email, role: user.role};
       })
     );
   }
 
   logout(): void {
+    const token = this.getToken();
+    if (token) this.http.post(`${environment.apiUrl}/auth/logout`, {}, {headers: {Authorization: `Bearer ${token}`}}).subscribe({error: () => {}});
+    this.invalidateSession();
+  }
+
+  invalidateSession(): void {
     this.clearAuth();
     this.router.navigate(['/login']);
   }
 
   private clearAuth(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
+    sessionStorage.removeItem(this.TOKEN_KEY);
+    sessionStorage.removeItem(this.USER_KEY);
     this.currentUser.set(null);
     this.isAuthenticated.set(false);
   }
 
   getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+    return sessionStorage.getItem(this.TOKEN_KEY);
   }
 }

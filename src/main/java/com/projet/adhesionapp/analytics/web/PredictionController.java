@@ -30,6 +30,7 @@ public class PredictionController {
     }
 
     @PostMapping
+    @org.springframework.security.access.prepost.PreAuthorize("@resourceOwnership.ownUser(authentication, #p0.userId())")
     public PredictionDto predict(@RequestBody PredictRequest request) {
         Prediction saved = predictionService.predictAndSave(request);
         return new PredictionDto(

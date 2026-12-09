@@ -20,6 +20,7 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final com.projet.adhesionapp.identity.security.SessionTokenService sessions;
 
     @GetMapping
     public List<User> getAll() {
@@ -65,6 +66,7 @@ public class UserController {
     @PostMapping("/{id}/deactivate")
     public void deactivate(@PathVariable Long id) {
         userService.deactivate(id);
+        sessions.revokeAll(id);
     }
 
     @PostMapping("/{id}/activate")

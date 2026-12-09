@@ -182,8 +182,9 @@ class _DashboardPageState extends State<DashboardPage> with SingleTickerProvider
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   void _logout() async {
+    await _api.logout();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    for (final key in ['auth_token','user_id','user_display_name','user_email','user_role']) { await prefs.remove(key); }
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => LoginPage(baseUrl: widget.baseUrl)),

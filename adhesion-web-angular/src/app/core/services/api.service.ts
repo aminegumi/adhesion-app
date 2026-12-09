@@ -261,7 +261,7 @@ export class ApiService {
   private flaskUrl = environment.flaskUrl;
 
   private getHeaders(): HttpHeaders {
-    const token = localStorage.getItem('auth_token');
+    const token = sessionStorage.getItem('auth_token');
     return new HttpHeaders({
       'Content-Type': 'application/json',
       ...(token ? { 'Authorization': `Bearer ${token}` } : {})
@@ -269,6 +269,10 @@ export class ApiService {
   }
 
   // ==================== AUTH ====================
+  logout(): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/api/auth/logout`, {}, { headers: this.getHeaders() });
+  }
+
   login(email: string, password: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.baseUrl}/api/auth/login`, { email, password });
   }

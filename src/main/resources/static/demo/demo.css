@@ -1,0 +1,8 @@
+:root{font-family:system-ui,-apple-system,sans-serif;color:#14253b;background:#eef3f8;line-height:1.55}
+*{box-sizing:border-box} body{margin:0} header{background:#10263e;color:#fff;padding:22px max(24px,calc((100vw - 980px)/2));display:grid;gap:4px}
+header span,.eyebrow{font-size:.76rem;letter-spacing:.11em;font-weight:700;color:#34756c} header span{color:#92d5c7} header strong{font-size:1.25rem}
+main{max-width:980px;margin:36px auto;padding:0 24px} h1{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.15;letter-spacing:-.03em;margin:8px 0}
+.intro,p{color:#496078} .panel{background:#fff;border:1px solid #d5e0ea;border-radius:12px;padding:24px;margin:20px 0} h2{margin:0;font-size:1.2rem}
+.actions{display:flex;flex-wrap:wrap;gap:10px} button{font:inherit;font-weight:600;background:#125c70;color:#fff;border:1px solid #125c70;padding:10px 15px;border-radius:6px;cursor:pointer;margin:4px 8px 4px 0} button:disabled{opacity:.42;cursor:default} .secondary{background:white;color:#125c70} button:focus-visible{outline:3px solid #92d5c7;outline-offset:3px}
+.result{border-left:4px solid #34756c;background:#f0f7f5;padding:18px;margin-top:18px} .result h3{margin:5px 0} .result li{margin:5px 0}
+.note{background:transparent} footer{max-width:980px;margin:20px auto;padding:0 24px;font-size:.85rem;color:#496078}

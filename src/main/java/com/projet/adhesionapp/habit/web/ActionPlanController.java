@@ -16,6 +16,7 @@ public class ActionPlanController {
     private final ActionPlanService actionPlanService;
 
     @PostMapping
+    @org.springframework.security.access.prepost.PreAuthorize("@resourceOwnership.ownUser(authentication, #p0.userId())")
     public PlanDto create(@RequestBody PlanDto dto) {
         ActionPlan saved = actionPlanService.createPlan(dto);
         return new PlanDto(

@@ -29,6 +29,7 @@ public class ConsentService {
     public Consent grantConsent(Long userId, String scope) {
         User user = loadUser(userId);
 
+        validateScope(scope);
         Consent consent = consentRepository.findByUserAndScope(user, scope)
                 .orElse(Consent.builder()
                         .user(user)
@@ -37,6 +38,7 @@ public class ConsentService {
 
         consent.setGrantedAt(Instant.now());
         consent.setRevokedAt(null);
+        if ("DATA".equals(scope)) user.setConsentGiven(true);
 
         return consentRepository.save(consent);
     }
@@ -44,11 +46,18 @@ public class ConsentService {
     public Consent revokeConsent(Long userId, String scope) {
         User user = loadUser(userId);
 
+        validateScope(scope);
         Consent consent = consentRepository.findByUserAndScope(user, scope)
                 .orElseThrow(() -> new NotFoundException("Consentement non trouvé pour ce scope."));
 
         consent.setRevokedAt(Instant.now());
+        if ("DATA".equals(scope)) user.setConsentGiven(false);
         return consentRepository.save(consent);
+    }
+
+    private void validateScope(String scope) {
+        if (scope == null || !java.util.Set.of("DATA","NOTIFICATION","ANALYTICS").contains(scope))
+            throw new com.projet.adhesionapp.common.exception.BadRequestException("Unsupported consent scope");
     }
 
     private User loadUser(Long userId) {

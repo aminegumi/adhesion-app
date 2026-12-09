@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'session_http_client.dart';
 import 'package:http/http.dart' as http;
 import 'models/login_models.dart';
 import 'models/register_models.dart';
@@ -26,9 +27,21 @@ class ApiClient {
   final http.Client _client;
 
   ApiClient({required this.baseUrl, http.Client? client})
-    : _client = client ?? http.Client() {
+    : _client = SessionHttpClient(Uri.parse(baseUrl), client ?? http.Client()) {
     // debug
     // print('ApiClient baseUrl: $baseUrl');
+  }
+
+  void activateSession(String token) => SessionHttpClient.activate(Uri.parse(baseUrl), token);
+
+  Future<void> logout() async {
+    try {
+      await _client.post(Uri.parse('$baseUrl/api/auth/logout')).timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Local logout still proceeds if the server is unavailable.
+    } finally {
+      SessionHttpClient.clear();
+    }
   }
 
   Future<LoginResponse> login(String email, String password) async {
@@ -815,7 +828,7 @@ class ApiClient {
     final request = http.MultipartRequest('POST', uri)
       ..fields['userId'] = userId.toString()
       ..files.add(http.MultipartFile.fromBytes('image', imageBytes, filename: 'image.jpg'));
-    final streamedResponse = await request.send();
+    final streamedResponse = await _client.send(request);
     final res = await http.Response.fromStream(streamedResponse);
     if (res.statusCode != 200) {
       throw ApiException(res.statusCode, res.body);
@@ -963,12 +976,26 @@ class ApiClient {
 
   // ==================== STATIC HTTP METHODS ====================
 
-  static const String _defaultBaseUrl = 'http://localhost:8082';
+  static String get _defaultBaseUrl => SessionHttpClient.sessionOrigin?.toString() ?? 'http://localhost:8082';
+
+  static Future<http.Response> _staticRequest(String method, Uri uri, [dynamic body]) async {
+    final client = SessionHttpClient(Uri.parse(_defaultBaseUrl), http.Client());
+    try {
+      final request = http.Request(method, uri);
+      if (body != null) {
+        request.headers['Content-Type'] = 'application/json';
+        request.body = jsonEncode(body);
+      }
+      return await http.Response.fromStream(await client.send(request));
+    } finally {
+      client.close();
+    }
+  }
 
   /// Static GET request
   static Future<http.Response> get(String endpoint) async {
     final uri = Uri.parse('$_defaultBaseUrl$endpoint');
-    final res = await http.get(uri);
+    final res = await _staticRequest('GET', uri);
     if (res.statusCode >= 400) {
       throw ApiException(res.statusCode, res.body);
     }
@@ -978,11 +1005,7 @@ class ApiClient {
   /// Static POST request
   static Future<http.Response> post(String endpoint, dynamic body) async {
     final uri = Uri.parse('$_defaultBaseUrl$endpoint');
-    final res = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body),
-    );
+    final res = await _staticRequest('POST', uri, body);
     if (res.statusCode >= 400) {
       throw ApiException(res.statusCode, res.body);
     }
@@ -992,11 +1015,7 @@ class ApiClient {
   /// Static PUT request
   static Future<http.Response> put(String endpoint, dynamic body) async {
     final uri = Uri.parse('$_defaultBaseUrl$endpoint');
-    final res = await http.put(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body),
-    );
+    final res = await _staticRequest('PUT', uri, body);
     if (res.statusCode >= 400) {
       throw ApiException(res.statusCode, res.body);
     }
@@ -1006,11 +1025,7 @@ class ApiClient {
   /// Static PATCH request
   static Future<http.Response> patch(String endpoint, dynamic body) async {
     final uri = Uri.parse('$_defaultBaseUrl$endpoint');
-    final res = await http.patch(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body),
-    );
+    final res = await _staticRequest('PATCH', uri, body);
     if (res.statusCode >= 400) {
       throw ApiException(res.statusCode, res.body);
     }
@@ -1020,7 +1035,7 @@ class ApiClient {
   /// Static DELETE request
   static Future<http.Response> delete(String endpoint) async {
     final uri = Uri.parse('$_defaultBaseUrl$endpoint');
-    final res = await http.delete(uri);
+    final res = await _staticRequest('DELETE', uri);
     if (res.statusCode >= 400) {
       throw ApiException(res.statusCode, res.body);
     }

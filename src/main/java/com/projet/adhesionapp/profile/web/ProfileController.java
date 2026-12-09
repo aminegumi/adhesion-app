@@ -20,6 +20,7 @@ public class ProfileController {
     private final PsychologicalProfileService profileService;
 
     @PostMapping
+    @org.springframework.security.access.prepost.PreAuthorize("@resourceOwnership.ownUser(authentication, #p0.userId())")
     public ResponseEntity<ProfileDto> createProfile(@Valid @RequestBody ProfileCreateRequest request) {
         PsychologicalProfile profile = profileService.createProfile(request);
         return ResponseEntity.ok(profileService.toDto(profile));
