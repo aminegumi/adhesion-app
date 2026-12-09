@@ -1,5 +1,6 @@
 """Exercise the actual Angular admin app against disposable Spring/PostgreSQL."""
 import os
+import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -26,7 +27,7 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 1440, "height": 960})
     page.set_default_timeout(20000)
     page.goto("http://127.0.0.1:4200/")
-    page.wait_for_url("**/login")
+    page.wait_for_url(re.compile(r"/login(?:\?.*)?$"))
     page.locator('input[name="email"]').fill(admin_email)
     page.locator('input[name="password"]').fill(admin_password)
     page.get_by_role("button", name="Sign In").click()
@@ -61,9 +62,9 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading", level=3)).to_be_visible()
     page.screenshot(path=str(out / "03-test-catalog.png"))
     page.get_by_role("button", name="Sign out").click()
-    page.wait_for_url("**/login")
+    page.wait_for_url(re.compile(r"/login(?:\?.*)?$"))
     page.goto("http://127.0.0.1:4200/patients")
-    page.wait_for_url("**/login")
+    page.wait_for_url(re.compile(r"/login(?:\?.*)?$"))
     browser.close()
     http.dispose()
 print("Admin browser contract passed.")
