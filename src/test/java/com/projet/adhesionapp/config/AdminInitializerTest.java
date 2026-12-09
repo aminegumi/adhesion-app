@@ -2,112 +2,74 @@ package com.projet.adhesionapp.config;
 
 import com.projet.adhesionapp.identity.domain.User;
 import com.projet.adhesionapp.identity.repo.UserRepository;
-import org.junit.jupiter.api.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
-
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Tests unitaires pour AdminInitializer
- */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("AdminInitializer - Tests unitaires")
 class AdminInitializerTest {
+    @Mock UserRepository userRepository;
+    @Mock PasswordEncoder passwordEncoder;
+    @InjectMocks AdminInitializer adminInitializer;
 
-    @Mock
-    private UserRepository userRepository;
+    private void configure(String email, String password) {
+        ReflectionTestUtils.setField(adminInitializer, "adminEmail", email);
+        ReflectionTestUtils.setField(adminInitializer, "adminPassword", password);
+    }
 
-    @Mock
-    private PasswordEncoder passwordEncoder;
+    @Test
+    void doesNothingWithoutExplicitConfiguration() {
+        adminInitializer.run();
+        verifyNoInteractions(userRepository, passwordEncoder);
+    }
 
-    @InjectMocks
-    private AdminInitializer adminInitializer;
+    @Test
+    void rejectsIncompleteOrWeakConfiguration() {
+        configure("demo@example.invalid", "short");
+        assertThrows(IllegalStateException.class, () -> adminInitializer.run());
+        verifyNoInteractions(userRepository, passwordEncoder);
+    }
 
-    @Nested
-    @DisplayName("Création du compte admin")
-    class CreateAdminTests {
+    @Test
+    void createsConfiguredAdminWithHashedPassword() {
+        configure("demo@example.invalid", "test-only-password");
+        when(userRepository.findByEmail("demo@example.invalid")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("test-only-password")).thenReturn("synthetic-hash");
+        adminInitializer.run();
+        verify(userRepository).save(argThat(user ->
+            "demo@example.invalid".equals(user.getEmail()) &&
+            "ADMIN".equals(user.getRole()) &&
+            "synthetic-hash".equals(user.getPasswordHash()) &&
+            Boolean.FALSE.equals(user.getConsentGiven())));
+    }
 
-        @Test
-        @DisplayName("Crée un compte admin si n'existe pas")
-        void shouldCreateAdminIfNotExists() throws Exception {
-            // Given
-            when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.empty());
-            when(passwordEncoder.encode("admin123")).thenReturn("hashedPassword");
-            when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    @Test
+    void doesNotPromoteOrResetAnExistingUser() {
+        configure("demo@example.invalid", "test-only-password");
+        User existing = User.builder().email("demo@example.invalid").role("USER").passwordHash("old-hash").build();
+        when(userRepository.findByEmail(existing.getEmail())).thenReturn(Optional.of(existing));
+        adminInitializer.run();
+        verify(userRepository, never()).save(any(User.class));
+        verifyNoInteractions(passwordEncoder);
+        assertEquals("USER", existing.getRole());
+        assertEquals("old-hash", existing.getPasswordHash());
+    }
 
-            // When
-            adminInitializer.run();
-
-            // Then
-            verify(userRepository).save(argThat(user -> 
-                user.getEmail().equals("admin@gmail.com") &&
-                user.getRole().equals("ADMIN") &&
-                user.getActive() &&
-                user.getOnboardingCompleted()
-            ));
-        }
-
-        @Test
-        @DisplayName("Met à jour le compte admin si existe déjà")
-        void shouldUpdateAdminIfExists() throws Exception {
-            // Given
-            User existingUser = User.builder()
-                    .id(1L)
-                    .email("admin@gmail.com")
-                    .role("USER")
-                    .build();
-            
-            when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.of(existingUser));
-            when(passwordEncoder.encode("admin123")).thenReturn("hashedPassword");
-            when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            adminInitializer.run();
-
-            // Then
-            verify(userRepository).save(argThat(user -> 
-                user.getRole().equals("ADMIN")
-            ));
-        }
-
-        @Test
-        @DisplayName("Utilise le bon email admin")
-        void shouldUseCorrectAdminEmail() throws Exception {
-            // Given
-            when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.empty());
-            when(passwordEncoder.encode(anyString())).thenReturn("hashedPassword");
-            when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            adminInitializer.run();
-
-            // Then
-            verify(userRepository).findByEmail("admin@gmail.com");
-        }
-
-        @Test
-        @DisplayName("Hash le mot de passe admin")
-        void shouldHashAdminPassword() throws Exception {
-            // Given
-            when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.empty());
-            when(passwordEncoder.encode("admin123")).thenReturn("hashedPassword123");
-            when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            adminInitializer.run();
-
-            // Then
-            verify(passwordEncoder).encode("admin123");
-            verify(userRepository).save(argThat(user -> 
-                user.getPasswordHash().equals("hashedPassword123")
-            ));
-        }
+    @Test
+    void passwordHashIsNeverSerialized() throws Exception {
+        User user = User.builder().email("demo@example.invalid").passwordHash("synthetic-hash").build();
+        String json = new ObjectMapper().writeValueAsString(user);
+        assertFalse(json.contains("passwordHash"));
+        assertFalse(json.contains("synthetic-hash"));
     }
 }
