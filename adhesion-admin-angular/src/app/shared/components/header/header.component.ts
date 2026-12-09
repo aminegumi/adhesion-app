@@ -17,14 +17,14 @@ import { AuthService } from '../../../core/services/auth.service';
         
         <div class="user-menu">
           <div class="avatar">
-            <span class="material-icons">person</span>
+            <span class="material-icons" aria-hidden="true">person</span>
           </div>
           <div class="user-info">
             <span class="user-name">{{ authService.currentUser()?.firstName || 'Admin' }}</span>
             <span class="user-role">Administrator</span>
           </div>
           <button class="logout-btn" aria-label="Sign out" (click)="logout()">
-            <span class="material-icons">logout</span>
+            <span class="material-icons" aria-hidden="true">logout</span>
           </button>
         </div>
       </div>

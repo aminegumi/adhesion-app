@@ -9,21 +9,21 @@ import { CommonModule } from '@angular/common';
   template: `
     <aside class="sidebar">
       <div class="logo">
-        <span class="material-icons">psychology</span>
+        <span class="material-icons" aria-hidden="true">psychology</span>
         <span class="logo-text">Adhesion Admin</span>
       </div>
       
       <nav class="nav-menu">
         <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
-          <span class="material-icons">dashboard</span>
+          <span class="material-icons" aria-hidden="true">dashboard</span>
           <span>Dashboard</span>
         </a>
         <a routerLink="/patients" routerLinkActive="active" class="nav-item">
-          <span class="material-icons">people</span>
+          <span class="material-icons" aria-hidden="true">people</span>
           <span>Accounts</span>
         </a>
         <a routerLink="/tests" routerLinkActive="active" class="nav-item">
-          <span class="material-icons">assignment</span>
+          <span class="material-icons" aria-hidden="true">assignment</span>
           <span>Tests</span>
         </a>
 

@@ -60,6 +60,8 @@ with sync_playwright() as p:
     expect(page.get_by_role("button", name="View questions").first).to_be_visible()
     page.get_by_role("button", name="View questions").first.click()
     expect(page.get_by_role("heading", level=3)).to_be_visible()
+    expect(page.get_by_text("Loading questions…")).not_to_be_visible()
+    expect(page.get_by_text("Questions unavailable.")).not_to_be_visible()
     page.screenshot(path=str(out / "03-test-catalog.png"))
     page.get_by_role("button", name="Sign out").click()
     page.wait_for_url(re.compile(r"/login(?:\?.*)?$"))
