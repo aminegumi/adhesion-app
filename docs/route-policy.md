@@ -117,3 +117,7 @@ Separate public local demo assets and health endpoints are allowlisted. No produ
 | POST | /analyze-text | Retired (410) |
 
 No unauthenticated arbitrary provider path, camera stream or emotion history remains active. All seven routes are checked in the Flask suite.
+
+## Verification record
+
+Tested commit: `6fb47920e6f6185d149ba81f2ca09b4a071aa993`. [Java integration report](https://github.com/aminegumi/ai-medication-adherence/actions/runs/48340854757) and [Flask route report](https://github.com/aminegumi/ai-medication-adherence/actions/runs/48340854830). PR #119 was merged into develop after all 11 jobs passed. This is route inventory and authorization coverage plus selected functional and browser tests, not exhaustive positive-path business testing.

@@ -1,10 +1,10 @@
-# Authenticated local engineering demo — staged migration
+# Authenticated local engineering demo — consolidated version
 
-This draft branch replaces placeholder UUIDs with expiring server-verified bearer sessions. It deliberately refuses access to unreviewed endpoints rather than opening them. It is not a production or clinical application.
+The merged develop version replaces placeholder UUIDs with expiring server-verified bearer sessions. Every mapped API route has an explicit access policy, including seven deliberately denied historical endpoints. It is not a production or clinical application.
 
 ## Run the demonstrator
 
-From this branch:
+From develop:
 ```bash
 docker compose -f compose.backend-demo.yml up --build -d
 ```
@@ -25,6 +25,8 @@ docker compose -f compose.backend-demo.yml down --volumes
 
 POST /api/ai/demo/EXPLAIN_SCORE and /api/ai/demo/COMPARE_MODELS require an authenticated account. Default: deterministic OFFLINE_DEMO. Optional provider integration requires APP_SYNTHETIC_LLM_ENABLED=true and OPENROUTER_API_KEY configured privately on the server. Only fixed engineering prompts are forwarded; no user input, identities or health data. Bounded timeout, output schema, concurrency and request budget; explicit OFFLINE_FALLBACK and RATE_LIMITED labels. Provider tests use a mock, not a live API.
 
-## Validation and release blockers
+## Verified revision and limits
 
-The CI checks token lifecycle, HTTP access, actual PostgreSQL ownership relationships, synthetic provider response parsing, client builds, Flutter session behavior and a browser demonstration. Check the latest PR run for results. Existing Angular admin routes and clinical/psychometric flows are not fully migrated. Session submissions, scores, new profile creation and unreviewed AI-assisted care generation remain blocked. The legacy branch must not be publicly deployed. Full frontend end-to-end migration, rate limiting for login/registration, production TLS/token storage, password-change revocation, privacy/licensing review and credential rotation are outstanding. Do not merge this PR just because the focused demo passes.
+[PR #119](https://github.com/aminegumi/ai-medication-adherence/pull/119) merged into develop after 11 successful jobs on tested revision 6fb47920e6f6185d149ba81f2ca09b4a071aa993. The [CI report](https://github.com/aminegumi/ai-medication-adherence/actions/runs/48340854757) includes 37 targeted Java tests and genuine browser screenshots (artifact retention applies). The runtime inventory exactly matches all 95 controller method/path combinations. The suite rejects unauthenticated/invalid-token access to all 93 non-public endpoints, wrong roles/missing ownership on the relevant routes, foreign ownership in all six creation payloads, and retired operations even for admins. See [route policy](route-policy.md).
+
+Session submission, educational overall scoring, profile creation and manual tracking are available with reviewed ownership checks. Legacy personalized AI and camera endpoints are retired rather than reopened. Existing Angular admin paths and other clinical client flows are not fully migrated. The full historical Maven and E2E suite was not executed; some older fixtures assume the previous contract and need migration. Full frontend integration, login rate limiting, production TLS/session storage, credential rotation and privacy/licensing review remain outstanding. Use only a disposable local demo with synthetic data.

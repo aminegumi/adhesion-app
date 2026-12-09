@@ -1,6 +1,6 @@
 # Local backend demo — educational use only
 
-**Do not deploy publicly or use real health data.** The current authentication endpoint returns a placeholder UUID; Spring Security permits requests without a verified user session. Access control and authorization need a dedicated redesign.
+**Do not deploy publicly or use real health data.** The current version verifies bearer sessions and explicitly classifies all 95 API endpoints. See [the route policy](route-policy.md).
 
 ## Run locally
 
@@ -10,7 +10,7 @@ curl http://127.0.0.1:8082/actuator/health
 docker compose -f compose.backend-demo.yml down --volumes
 ```
 
-This starts Spring Boot and a disposable PostgreSQL instance; the database has no host port. Only the backend's loopback port is published. The example database password is for the isolated disposable demo, not a deployment credential. The AI service can be run separately using compose.ai-demo.yml.
+Open http://127.0.0.1:8082/demo/index.html after the health endpoint responds. This starts Spring Boot and a disposable PostgreSQL instance; the database has no host port. Only the backend's loopback port is published. The example database password is for the isolated disposable demo, not a deployment credential. The AI service can be run separately using compose.ai-demo.yml.
 
 ## Security regression changes
 
@@ -23,4 +23,4 @@ Existing demo databases may contain an old administrator account: rotate or remo
 
 ## What remains
 
-Complete authentication and per-resource authorization, authenticated server-side LLM proxy, access-control tests, privacy and licensing review, full frontend/backend integration, and dependency/security scanning. A successful health check does not establish production readiness.
+The authenticated synthetic demonstration and the reviewed API policy passed targeted checks. Full legacy frontend/backend integration, migration of historical tests, login rate limiting, secure production deployment, credential rotation, privacy/licensing review and dependency/security scanning are still outstanding. A successful health check does not establish production readiness.
