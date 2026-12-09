@@ -1,20 +1,30 @@
-# Authentication migration — staged prototype
+# Authenticated local engineering demo — staged migration
 
-The previous login returned an unverified UUID and the request security policy allowed all routes. This branch adds opaque random bearer sessions with SHA-256 digests stored in memory, a 30-minute lifetime, explicit logout, active-account and current-role checks, and a deny-by-default HTTP policy.
+This draft branch replaces placeholder UUIDs with expiring server-verified bearer sessions. It deliberately refuses access to unreviewed endpoints rather than opening them. It is not a production or clinical application.
 
-## Scope of this first stage
+## Run the demonstrator
 
-Public: registration, login and local health endpoint.
-Authenticated: logout, own profile and status, own consent update, read-only test/question catalog.
-Admin: administration endpoints, user list and account activation/deactivation, test/question catalog mutations.
-All other endpoints are intentionally blocked pending authorization review, including external AI requests and resource-ID routes.
+From this branch:
+```bash
+docker compose -f compose.backend-demo.yml up --build -d
+```
+Open http://127.0.0.1:8082/demo/index.html. The page creates a fictional account, verifies its own profile, invokes two predefined engineering scenarios and revokes its session on sign-out. No credentials or real data are required. Shut down the disposable database with:
+```bash
+docker compose -f compose.backend-demo.yml down --volumes
+```
 
-## Required before merging
+## Security implementation
 
-- Implement resource ownership checks using authoritative database relationships for sessions, scores, profiles, medication, doses, treatment plans, tasks, recommendations, predictions and consent records; check ownership on create/update payloads too.
-- Review admin access and consent policy, including user lists and health records.
-- Update Flutter to send the bearer token for all protected requests and remove login-response logging. Scope Angular interceptors to the application API, handle logout and token expiry, and test clients end to end.
-- Design an authenticated LLM relay with synthetic-only fixtures, request limits, data minimization, safe handling of provider failures and no embedded provider keys.
-- Add rate limiting, secure token storage, TLS, revocation on password changes and a production session store if multi-instance deployment is needed.
+- 256-bit random opaque bearer tokens; only SHA-256 digests retained in a bounded in-memory store, 30-minute lifetime.
+- Active account and role checked on every bearer request, logout revokes the token.
+- Explicit HTTP allowlist; account ownership on user-id paths; database relationships for resource ids (including nested plan medication and task).
+- Body ownership guards for selected creation requests and medication synchronization.
+- Angular bearer interceptors limited to application API, sessionStorage rather than persistent localStorage; Flutter tokens in memory with origin checks and redirect refusal. These are demo measures, not a substitute for secure production browser/mobile session storage.
 
-This is a local educational security foundation, not a production-ready auth implementation. Tokens are lost on restart. The staged policy deliberately breaks unreviewed features rather than allowing unrestricted access. Do not merge until the migration is complete.
+## LLM relay
+
+POST /api/ai/demo/EXPLAIN_SCORE and /api/ai/demo/COMPARE_MODELS require an authenticated account. Default: deterministic OFFLINE_DEMO. Optional provider integration requires APP_SYNTHETIC_LLM_ENABLED=true and OPENROUTER_API_KEY configured privately on the server. Only fixed engineering prompts are forwarded; no user input, identities or health data. Bounded timeout, output schema, concurrency and request budget; explicit OFFLINE_FALLBACK and RATE_LIMITED labels. Provider tests use a mock, not a live API.
+
+## Validation and release blockers
+
+The CI checks token lifecycle, HTTP access, actual PostgreSQL ownership relationships, synthetic provider response parsing, client builds, Flutter session behavior and a browser demonstration. Check the latest PR run for results. Existing Angular admin routes and clinical/psychometric flows are not fully migrated. Session submissions, scores, new profile creation and unreviewed AI-assisted care generation remain blocked. The legacy branch must not be publicly deployed. Full frontend end-to-end migration, rate limiting for login/registration, production TLS/token storage, password-change revocation, privacy/licensing review and credential rotation are outstanding. Do not merge this PR just because the focused demo passes.
