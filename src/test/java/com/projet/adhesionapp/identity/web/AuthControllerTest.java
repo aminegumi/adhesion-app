@@ -28,6 +28,9 @@ class AuthControllerTest {
     @Mock
     private UserService userService;
 
+    @Mock
+    private com.projet.adhesionapp.identity.security.SessionTokenService sessions;
+
     @InjectMocks
     private AuthController authController;
 
@@ -119,10 +122,12 @@ class AuthControllerTest {
                     .id(1L)
                     .email("user@emsi.ma")
                     .displayName("User Test")
+                    .active(true)
                     .build();
 
             when(userService.authenticate("user@emsi.ma", "ValidPassword123!"))
                     .thenReturn(authenticatedUser);
+            when(sessions.issue(1L)).thenReturn("test-session-token");
 
             // Act
             AuthController.LoginResponse response = authController.login(request);
