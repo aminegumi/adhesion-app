@@ -12,11 +12,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.util.UUID;
+import com.projet.adhesionapp.identity.security.SessionTokenService;
+import com.projet.adhesionapp.identity.security.BearerSessionFilter;
+import com.projet.adhesionapp.common.exception.BadRequestException;
+import com.projet.adhesionapp.common.exception.NotFoundException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 
 /**
  * Endpoints d'inscription et de connexion.
- * (Le "token" renvoyé est pour l’instant un UUID fictif, en attendant le JWT.)
+ * Sessions opaques temporaires, vérifiées par le serveur.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -24,6 +29,7 @@ import java.util.UUID;
 public class AuthController {
 
     private final UserService userService;
+    private final SessionTokenService sessions;
 
     @PostMapping("/register")
     public User register(@Valid @RequestBody RegisterRequest request) {
@@ -39,10 +45,22 @@ public class AuthController {
 
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        User user = userService.authenticate(request.getEmail(), request.getPassword());
-        // Token fake pour le moment
-        String token = UUID.randomUUID().toString();
-        return new LoginResponse(token, user);
+        User user;
+        try {
+            user = userService.authenticate(request.getEmail(), request.getPassword());
+        } catch (BadRequestException | NotFoundException ex) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
+        return new LoginResponse(sessions.issue(user.getId()), user);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestHeader("Authorization") String authorization) {
+        sessions.revoke(BearerSessionFilter.readToken(authorization));
+        return ResponseEntity.noContent().build();
     }
 
     // DTOs internes pour les requêtes / réponses
