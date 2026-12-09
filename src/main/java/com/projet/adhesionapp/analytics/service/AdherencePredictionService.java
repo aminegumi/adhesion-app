@@ -57,14 +57,7 @@ public class AdherencePredictionService {
     private final PredictionRepository predictionRepository;
     private final OpenAIService aiService;
 
-    // Weight factors based on research literature
-    private static final double WEIGHT_PAST_BEHAVIOR = 0.35; // Historical adherence is best predictor
-    private static final double WEIGHT_MMAS8 = 0.20; // Validated adherence scale
-    private static final double WEIGHT_DEPRESSION = 0.15; // PHQ-9 - major adherence barrier
-    private static final double WEIGHT_BELIEFS = 0.10; // BMQ Necessity-Concerns differential
-    private static final double WEIGHT_ANXIETY = 0.08; // GAD-7
-    private static final double WEIGHT_TREATMENT_COMPLEXITY = 0.07;
-    private static final double WEIGHT_TEMPORAL_PATTERNS = 0.05;
+    // Fixed weights are defined in WeightedAdherenceScore; not clinically calibrated.
 
     /**
      * Generate a comprehensive adherence prediction for a user.
@@ -430,17 +423,7 @@ public class AdherencePredictionService {
      * Calculate weighted prediction score
      */
     private double calculateWeightedPrediction(Map<String, Double> scores) {
-        double prediction = 0;
-
-        prediction += scores.getOrDefault("pastBehavior", 0.5) * WEIGHT_PAST_BEHAVIOR;
-        prediction += scores.getOrDefault("mmas8", 0.5) * WEIGHT_MMAS8;
-        prediction += scores.getOrDefault("depression", 0.5) * WEIGHT_DEPRESSION;
-        prediction += scores.getOrDefault("beliefs", 0.5) * WEIGHT_BELIEFS;
-        prediction += scores.getOrDefault("anxiety", 0.5) * WEIGHT_ANXIETY;
-        prediction += scores.getOrDefault("treatmentComplexity", 0.5) * WEIGHT_TREATMENT_COMPLEXITY;
-        prediction += scores.getOrDefault("temporalPatterns", 0.5) * WEIGHT_TEMPORAL_PATTERNS;
-
-        return Math.max(0, Math.min(1, prediction));
+        return WeightedAdherenceScore.calculate(scores);
     }
 
     /**
