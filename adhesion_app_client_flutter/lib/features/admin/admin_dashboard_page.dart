@@ -81,8 +81,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> with SingleTick
   }
 
   Future<void> _logout() async {
+    await _api.logout();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    for (final key in ['auth_token','user_id','user_display_name','user_email','user_role']) { await prefs.remove(key); }
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => LoginPage(baseUrl: widget.baseUrl)),

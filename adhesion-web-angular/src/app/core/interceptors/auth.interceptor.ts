@@ -1,31 +1,21 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { AuthService } from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const router = inject(Router);
-  const token = localStorage.getItem('auth_token');
-
-  // Clone the request and add authorization header if token exists
-  if (token) {
-    req = req.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+  const url = new URL(req.url, window.location.origin);
+  const api = new URL(environment.apiUrl, window.location.origin);
+  if (url.origin !== api.origin || !url.pathname.startsWith('/api/')) return next(req);
+  if (['/api/auth/login', '/api/auth/register'].includes(url.pathname)) return next(req);
+  const auth = inject(AuthService);
+  const token = auth.getToken();
+  if (token && !req.headers.has('Authorization')) {
+    req = req.clone({setHeaders: {Authorization: `Bearer ${token}`}});
   }
-
-  return next(req).pipe(
-    catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
-        // Token expired or invalid
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('user_data');
-        router.navigate(['/login']);
-      }
-      return throwError(() => error);
-    })
-  );
+  return next(req).pipe(catchError((error: HttpErrorResponse) => {
+    if (error.status === 401 && token && auth.getToken() === token) auth.invalidateSession();
+    return throwError(() => error);
+  }));
 };
-

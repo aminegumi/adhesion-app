@@ -18,12 +18,13 @@ export class AuthService {
   isAdmin = computed(() => this.currentUser()?.role === 'ADMIN');
 
   constructor() {
+    for (const key of ['user','auth_token','user_id','user_role','user_data']) localStorage.removeItem(key);
     this.loadUserFromStorage();
   }
 
   private loadUserFromStorage(): void {
-    const userJson = localStorage.getItem('user');
-    const token = localStorage.getItem('auth_token');
+    const userJson = sessionStorage.getItem('user');
+    const token = sessionStorage.getItem('auth_token');
     
     if (userJson && token) {
       try {
@@ -37,17 +38,17 @@ export class AuthService {
   }
 
   private saveUserToStorage(user: User, token: string): void {
-    localStorage.setItem('user', JSON.stringify(user));
-    localStorage.setItem('auth_token', token);
-    localStorage.setItem('user_id', user.id.toString());
-    localStorage.setItem('user_role', user.role);
+    sessionStorage.setItem('user', JSON.stringify(user));
+    sessionStorage.setItem('auth_token', token);
+    sessionStorage.setItem('user_id', user.id.toString());
+    sessionStorage.setItem('user_role', user.role);
   }
 
   private clearStorage(): void {
-    localStorage.removeItem('user');
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('user_id');
-    localStorage.removeItem('user_role');
+    sessionStorage.removeItem('user');
+    sessionStorage.removeItem('auth_token');
+    sessionStorage.removeItem('user_id');
+    sessionStorage.removeItem('user_role');
   }
 
   login(email: string, password: string): Observable<LoginResponse> {
@@ -58,7 +59,6 @@ export class AuthService {
         this.saveUserToStorage(response.user, response.token);
       }),
       catchError(error => {
-        console.error('Login failed:', error);
         return throwError(() => error);
       })
     );
@@ -67,13 +67,17 @@ export class AuthService {
   register(request: RegisterRequest): Observable<User> {
     return this.api.register(request).pipe(
       catchError(error => {
-        console.error('Registration failed:', error);
         return throwError(() => error);
       })
     );
   }
 
   logout(): void {
+    if (this.getToken()) this.api.logout().subscribe({error: () => {}});
+    this.invalidateSession();
+  }
+
+  invalidateSession(): void {
     this.currentUser.set(null);
     this.isAuthenticated.set(false);
     this.clearStorage();
@@ -81,12 +85,12 @@ export class AuthService {
   }
 
   getUserId(): number | null {
-    const userId = localStorage.getItem('user_id');
+    const userId = sessionStorage.getItem('user_id');
     return userId ? parseInt(userId, 10) : null;
   }
 
   getToken(): string | null {
-    return localStorage.getItem('auth_token');
+    return sessionStorage.getItem('auth_token');
   }
 
   updateCurrentUser(user: User): void {
