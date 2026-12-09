@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 /// Service for interacting with OpenRouter AI API
 class OpenRouterService {
   // OpenRouter API configuration
-  static const String _apiKey = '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';
+  static const String _apiKey = ''; // Never embed provider credentials in mobile builds.
   static const String _apiUrl = 'https://openrouter.ai/api/v1/chat/completions';
   
   // Using Alibaba Tongyi DeepResearch model (free tier)
@@ -23,6 +23,9 @@ class OpenRouterService {
     String? currentEmotion,
     double? adherenceScore,
   }) async {
+    if (_apiKey.isEmpty) {
+      throw AIServiceException('Direct AI access is disabled until a secure server-side proxy is configured.', 0);
+    }
     final effectiveSystemPrompt = systemPrompt ?? _buildSystemPrompt(
       currentEmotion: currentEmotion,
       adherenceScore: adherenceScore,
