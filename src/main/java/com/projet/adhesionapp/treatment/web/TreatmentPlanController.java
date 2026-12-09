@@ -149,6 +149,7 @@ public class TreatmentPlanController {
     // ==================== Sync Endpoints ====================
 
     @PostMapping("/{planId}/sync-medications")
+    @org.springframework.security.access.prepost.PreAuthorize("@resourceOwnership.ownUser(authentication, #p1)")
     public ResponseEntity<List<UserMedicationDto>> syncMedicationsFromPlan(
             @PathVariable Long planId,
             @RequestParam Long userId) {

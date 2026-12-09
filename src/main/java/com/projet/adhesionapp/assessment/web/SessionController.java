@@ -23,6 +23,7 @@ public class SessionController {
 
     @PostMapping("/start")
     @Operation(summary = "Start a new test session", description = "Initializes a psychological test session for a patient")
+    @org.springframework.security.access.prepost.PreAuthorize("@resourceOwnership.ownUser(authentication, #p0.userId())")
     public TestSessionDto start(@Valid @RequestBody StartSessionRequest req) {
         User user = userService.findById(req.userId());
         return service.startSession(req.testId(), user);

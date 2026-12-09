@@ -48,6 +48,7 @@ public class UserMedicationController {
      * Add a new medication for a user
      */
     @PostMapping
+    @org.springframework.security.access.prepost.PreAuthorize("@resourceOwnership.ownUser(authentication, #p0.userId())")
     public ResponseEntity<UserMedicationDto> addMedication(@RequestBody CreateMedicationRequest request) {
         UserMedicationDto medication = userMedicationService.addMedication(request);
 

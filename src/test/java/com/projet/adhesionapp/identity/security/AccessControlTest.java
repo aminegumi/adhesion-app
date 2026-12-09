@@ -25,6 +25,7 @@ class AccessControlTest {
     @Autowired SessionTokenService sessions;
     @MockBean UserRepository users;
     @MockBean UserService userService;
+    @MockBean ResourceOwnership ownership;
 
     private User account(long id, String role, boolean active) {
         User user = User.builder().id(id).role(role).active(active)
