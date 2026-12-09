@@ -262,8 +262,8 @@ class TreatmentPlanServiceTest {
     class GenerateTreatmentPlanTests {
 
         @Test
-        @DisplayName("Should generate treatment plan with AI content")
-        void shouldGenerateTreatmentPlanWithAIContent() {
+        @DisplayName("Should create manual tracking record without provider")
+        void shouldCreateManualTrackingRecord() {
             // Given
             CreatePlanRequest request = new CreatePlanRequest(
                     1L, "Treatment Plan", "Description", 
@@ -271,8 +271,6 @@ class TreatmentPlanServiceTest {
 
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateTreatmentPlan(anyString(), anyString(), anyList(), anyString()))
-                    .thenReturn("AI generated plan content");
             when(planRepository.save(any(TreatmentPlan.class)))
                     .thenAnswer(invocation -> {
                         TreatmentPlan p = invocation.getArgument(0);
@@ -281,20 +279,21 @@ class TreatmentPlanServiceTest {
                         p.setDailyTasks(new HashSet<>());
                         return p;
                     });
-            when(taskRepository.saveAll(anyList())).thenReturn(Collections.emptyList());
 
             // When
             TreatmentPlan result = treatmentPlanService.generateTreatmentPlan(request);
 
             // Then
             assertNotNull(result);
-            assertEquals("AI generated plan content", result.getPlanContent());
-            verify(openAIService).generateTreatmentPlan(anyString(), anyString(), anyList(), anyString());
+            assertTrue(result.getPlanContent().contains("not a prescription"));
+            assertTrue(result.getDailyTasks().isEmpty());
+            verifyNoInteractions(openAIService);
+            verify(taskRepository,never()).saveAll(anyList());
         }
 
         @Test
-        @DisplayName("Should generate treatment plan with template when AI fails")
-        void shouldGenerateTreatmentPlanWithTemplateWhenAIFails() {
+        @DisplayName("Should not automatically generate clinical instructions")
+        void shouldNotGenerateClinicalInstructions() {
             // Given
             CreatePlanRequest request = new CreatePlanRequest(
                     1L, "Treatment Plan", "Description", 
@@ -302,8 +301,6 @@ class TreatmentPlanServiceTest {
 
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateTreatmentPlan(anyString(), anyString(), anyList(), anyString()))
-                    .thenThrow(new RuntimeException("AI service unavailable"));
             when(planRepository.save(any(TreatmentPlan.class)))
                     .thenAnswer(invocation -> {
                         TreatmentPlan p = invocation.getArgument(0);
@@ -312,14 +309,14 @@ class TreatmentPlanServiceTest {
                         p.setDailyTasks(new HashSet<>());
                         return p;
                     });
-            when(taskRepository.saveAll(anyList())).thenReturn(Collections.emptyList());
 
             // When
             TreatmentPlan result = treatmentPlanService.generateTreatmentPlan(request);
 
             // Then
             assertNotNull(result);
-            assertTrue(result.getPlanContent().contains("Personalized Treatment Plan"));
+            assertTrue(result.getPlanContent().contains("not a prescription"));
+            verifyNoInteractions(openAIService);
         }
 
         @Test
@@ -335,8 +332,6 @@ class TreatmentPlanServiceTest {
 
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateTreatmentPlan(anyString(), anyString(), anyList(), anyString()))
-                    .thenReturn("AI plan");
             when(planRepository.save(any(TreatmentPlan.class)))
                     .thenAnswer(invocation -> {
                         TreatmentPlan p = invocation.getArgument(0);
@@ -347,7 +342,6 @@ class TreatmentPlanServiceTest {
                     });
             when(medicationRepository.saveAll(anyList()))
                     .thenAnswer(invocation -> invocation.getArgument(0));
-            when(taskRepository.saveAll(anyList())).thenReturn(Collections.emptyList());
 
             // When
             TreatmentPlan result = treatmentPlanService.generateTreatmentPlan(request);
@@ -366,8 +360,6 @@ class TreatmentPlanServiceTest {
 
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateTreatmentPlan(anyString(), anyString(), anyList(), anyString()))
-                    .thenReturn("AI plan");
             when(planRepository.save(any(TreatmentPlan.class)))
                     .thenAnswer(invocation -> {
                         TreatmentPlan p = invocation.getArgument(0);
@@ -376,7 +368,6 @@ class TreatmentPlanServiceTest {
                         p.setDailyTasks(new HashSet<>());
                         return p;
                     });
-            when(taskRepository.saveAll(anyList())).thenReturn(Collections.emptyList());
 
             // When
             TreatmentPlan result = treatmentPlanService.generateTreatmentPlan(request);

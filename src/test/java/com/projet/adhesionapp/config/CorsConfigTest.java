@@ -56,33 +56,33 @@ class CorsConfigTest {
         }
 
         @Test
-        @DisplayName("Autorise les credentials")
-        void shouldAllowCredentials() {
+        @DisplayName("Refuse les credentials navigateur")
+        void shouldDenyCredentials() {
             CorsConfigurationSource source = corsConfig.corsConfigurationSource();
             CorsConfiguration config = source.getCorsConfiguration(
                     new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/test"));
 
-            assertThat(config.getAllowCredentials()).isTrue();
+            assertThat(config.getAllowCredentials()).isFalse();
         }
 
         @Test
-        @DisplayName("Autorise tous les headers")
-        void shouldAllowAllHeaders() {
+        @DisplayName("Autorise seulement les headers nécessaires")
+        void shouldAllowExplicitHeaders() {
             CorsConfigurationSource source = corsConfig.corsConfigurationSource();
             CorsConfiguration config = source.getCorsConfiguration(
                     new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/test"));
 
-            assertThat(config.getAllowedHeaders()).contains("*");
+            assertThat(config.getAllowedHeaders()).containsExactlyInAnyOrder("Authorization","Content-Type","Accept");
         }
 
         @Test
-        @DisplayName("Expose tous les headers")
-        void shouldExposeAllHeaders() {
+        @DisplayName("N'expose aucun header supplémentaire")
+        void shouldNotExposeAllHeaders() {
             CorsConfigurationSource source = corsConfig.corsConfigurationSource();
             CorsConfiguration config = source.getCorsConfiguration(
                     new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/test"));
 
-            assertThat(config.getExposedHeaders()).contains("*");
+            assertThat(config.getExposedHeaders()).isEmpty();
         }
 
         @Test

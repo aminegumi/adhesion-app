@@ -42,7 +42,7 @@ class ConsentServiceTest {
         testConsent = Consent.builder()
                 .id(1L)
                 .user(testUser)
-                .scope("DATA_SHARING")
+                .scope("DATA")
                 .grantedAt(Instant.now())
                 .build();
     }
@@ -59,7 +59,7 @@ class ConsentServiceTest {
             List<Consent> result = service.getConsentsForUser(1L);
 
             assertThat(result).hasSize(1);
-            assertThat(result.get(0).getScope()).isEqualTo("DATA_SHARING");
+            assertThat(result.get(0).getScope()).isEqualTo("DATA");
         }
 
         @Test
@@ -106,17 +106,18 @@ class ConsentServiceTest {
             Consent existingConsent = Consent.builder()
                     .id(2L)
                     .user(testUser)
-                    .scope("DATA_SHARING")
+                    .scope("DATA")
                     .revokedAt(Instant.now())
                     .build();
             when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
-            when(consentRepository.findByUserAndScope(testUser, "DATA_SHARING")).thenReturn(Optional.of(existingConsent));
+            when(consentRepository.findByUserAndScope(testUser, "DATA")).thenReturn(Optional.of(existingConsent));
             when(consentRepository.save(any(Consent.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            Consent result = service.grantConsent(1L, "DATA_SHARING");
+            Consent result = service.grantConsent(1L, "DATA");
 
             assertThat(result.getGrantedAt()).isNotNull();
             assertThat(result.getRevokedAt()).isNull(); // Should be cleared
+            assertThat(testUser.getConsentGiven()).isTrue();
         }
 
         @Test
@@ -124,7 +125,7 @@ class ConsentServiceTest {
         void shouldThrowIfUserNotFound() {
             when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.grantConsent(999L, "DATA_SHARING"))
+            assertThatThrownBy(() -> service.grantConsent(999L, "DATA"))
                     .isInstanceOf(NotFoundException.class);
         }
     }
@@ -136,21 +137,22 @@ class ConsentServiceTest {
         @DisplayName("Révoque un consentement existant")
         void shouldRevokeExistingConsent() {
             when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
-            when(consentRepository.findByUserAndScope(testUser, "DATA_SHARING")).thenReturn(Optional.of(testConsent));
+            when(consentRepository.findByUserAndScope(testUser, "DATA")).thenReturn(Optional.of(testConsent));
             when(consentRepository.save(any(Consent.class))).thenAnswer(inv -> inv.getArgument(0));
 
-            Consent result = service.revokeConsent(1L, "DATA_SHARING");
+            Consent result = service.revokeConsent(1L, "DATA");
 
             assertThat(result.getRevokedAt()).isNotNull();
+            assertThat(testUser.getConsentGiven()).isFalse();
         }
 
         @Test
         @DisplayName("Lève exception si consentement non trouvé")
         void shouldThrowIfConsentNotFound() {
             when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
-            when(consentRepository.findByUserAndScope(testUser, "UNKNOWN")).thenReturn(Optional.empty());
+            when(consentRepository.findByUserAndScope(testUser, "NOTIFICATION")).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.revokeConsent(1L, "UNKNOWN"))
+            assertThatThrownBy(() -> service.revokeConsent(1L, "NOTIFICATION"))
                     .isInstanceOf(NotFoundException.class)
                     .hasMessageContaining("Consentement");
         }
@@ -160,8 +162,15 @@ class ConsentServiceTest {
         void shouldThrowIfUserNotFound() {
             when(userRepository.findById(999L)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.revokeConsent(999L, "DATA_SHARING"))
+            assertThatThrownBy(() -> service.revokeConsent(999L, "DATA"))
                     .isInstanceOf(NotFoundException.class);
         }
     }
+    @Test void rejectsUnsupportedScopeBeforePersisting() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(testUser));
+        assertThatThrownBy(() -> service.grantConsent(1L, "UNKNOWN"))
+            .isInstanceOf(com.projet.adhesionapp.common.exception.BadRequestException.class);
+        verifyNoInteractions(consentRepository);
+    }
+
 }

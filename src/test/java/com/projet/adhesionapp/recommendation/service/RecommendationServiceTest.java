@@ -93,259 +93,27 @@ class RecommendationServiceTest {
     }
 
     @Nested
-    @DisplayName("Generate Recommendations Tests")
+    @DisplayName("Local educational recommendations")
     class GenerateRecommendationsTests {
-
-        @Test
-        @DisplayName("Should generate recommendations with numbered format")
-        void shouldGenerateRecommendationsWithNumberedFormat() {
-            // Given
-            String aiResponse = """
-                1. Practice daily mindfulness
-                Engage in 10 minutes of mindfulness meditation each morning to reduce anxiety.
-                2. Exercise regularly
-                Take a 15-minute walk daily to improve mood and overall well-being.
-                3. Connect with support network
-                Reach out to family or friends at least once a week for social support.
-                """;
-
+        @Test void producesOnlyFixedEducationalExamples() {
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
+            when(recommendationRepository.saveAll(anyList())).thenAnswer(i -> i.getArgument(0));
             List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertNotNull(result);
-            assertEquals(3, result.size());
-            assertEquals("Practice daily mindfulness", result.get(0).getTitle());
-            assertEquals("Exercise regularly", result.get(1).getTitle());
-            assertEquals("Connect with support network", result.get(2).getTitle());
+            assertEquals(2,result.size());
+            assertEquals("Review the demo data",result.get(0).getTitle());
+            assertEquals("Review score limitations",result.get(1).getTitle());
+            assertTrue(result.get(0).getDescription().contains("not medical advice"));
+            assertTrue(result.stream().allMatch(r -> r.getUser() == testUser && r.getProfile() == testProfile));
+            verifyNoInteractions(openAIService);
             verify(recommendationRepository).saveAll(anyList());
         }
 
-        @Test
-        @DisplayName("Should throw exception when no profile exists")
-        void shouldThrowExceptionWhenNoProfileExists() {
-            // Given
+        @Test void rejectsMissingProfileBeforeGenerating() {
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileService.getLatestProfile(1L)).thenReturn(null);
-
-            // When & Then
-            NotFoundException exception = assertThrows(NotFoundException.class,
-                    () -> recommendationService.generateRecommendations(1L));
-            assertTrue(exception.getMessage().contains("No psychological profile found"));
-        }
-
-        @Test
-        @DisplayName("Should create general recommendation when no structured format")
-        void shouldCreateGeneralRecommendationWhenNoStructuredFormat() {
-            // Given
-            String aiResponse = "Consider improving your daily routine with regular exercise and meditation practices.";
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertNotNull(result);
-            assertEquals(1, result.size());
-            assertEquals("General", result.get(0).getCategory());
-            assertEquals("Personalized Health Recommendations", result.get(0).getTitle());
-        }
-
-        @Test
-        @DisplayName("Should categorize medication recommendations")
-        void shouldCategorizeMedicationRecommendations() {
-            // Given
-            String aiResponse = """
-                1. Take medication on time
-                Set reminders to take your prescribed medication at the same time each day.
-                """;
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertEquals("Medication", result.get(0).getCategory());
-        }
-
-        @Test
-        @DisplayName("Should categorize exercise recommendations")
-        void shouldCategorizeExerciseRecommendations() {
-            // Given
-            String aiResponse = """
-                1. Daily walking routine
-                Take a 30-minute walk in the park to improve physical health.
-                """;
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertEquals("Exercise", result.get(0).getCategory());
-        }
-
-        @Test
-        @DisplayName("Should categorize lifestyle recommendations")
-        void shouldCategorizeLifestyleRecommendations() {
-            // Given
-            String aiResponse = """
-                1. Improve sleep hygiene
-                Get 8 hours of rest each night and avoid screens before bed.
-                """;
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertEquals("Lifestyle", result.get(0).getCategory());
-        }
-
-        @Test
-        @DisplayName("Should categorize social recommendations")
-        void shouldCategorizeSocialRecommendations() {
-            // Given
-            String aiResponse = """
-                1. Strengthen family connections
-                Spend quality time with family members each week for better support.
-                """;
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertEquals("Social", result.get(0).getCategory());
-        }
-
-        @Test
-        @DisplayName("Should categorize mental health recommendations")
-        void shouldCategorizeMentalHealthRecommendations() {
-            // Given - Use content that contains mental health keywords but NOT exercise keywords
-            String aiResponse = """
-                1. Practice therapy for anxiety
-                Use mindfulness techniques to manage stress and reduce anxiety levels.
-                """;
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertEquals("Mental Health", result.get(0).getCategory());
-        }
-
-        @Test
-        @DisplayName("Should categorize nutrition recommendations")
-        void shouldCategorizeNutritionRecommendations() {
-            // Given
-            String aiResponse = """
-                1. Healthy eating habits
-                Maintain a balanced diet rich in fruits and vegetables for better nutrition.
-                """;
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertEquals("Nutrition", result.get(0).getCategory());
-        }
-
-        @Test
-        @DisplayName("Should determine easy difficulty")
-        void shouldDetermineEasyDifficulty() {
-            // Given
-            String aiResponse = """
-                1. Simple breathing exercise
-                Just take 5 deep breaths whenever you feel stressed. This is an easy practice.
-                """;
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertEquals(Recommendation.Difficulty.EASY, result.get(0).getDifficulty());
-        }
-
-        @Test
-        @DisplayName("Should determine hard difficulty")
-        void shouldDetermineHardDifficulty() {
-            // Given
-            String aiResponse = """
-                1. Take on a significant challenge
-                This will be a difficult undertaking that requires commitment.
-                """;
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertEquals(Recommendation.Difficulty.HARD, result.get(0).getDifficulty());
+            assertThrows(NotFoundException.class, () -> recommendationService.generateRecommendations(1L));
+            verifyNoInteractions(openAIService,recommendationRepository);
         }
     }
 
@@ -517,30 +285,4 @@ class RecommendationServiceTest {
         }
     }
 
-    @Nested
-    @DisplayName("Title Truncation Tests")
-    class TitleTruncationTests {
-
-        @Test
-        @DisplayName("Should truncate long titles")
-        void shouldTruncateLongTitles() {
-            // Given
-            String longTitle = "1. " + "A".repeat(250);
-            String aiResponse = longTitle + "\nDescription text here.";
-
-            when(userService.findById(1L)).thenReturn(testUser);
-            when(profileService.getLatestProfile(1L)).thenReturn(testProfile);
-            when(openAIService.generateRecommendations(anyString(), anyString(), anyString(), anyDouble()))
-                    .thenReturn(aiResponse);
-            when(recommendationRepository.saveAll(anyList()))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-
-            // When
-            List<Recommendation> result = recommendationService.generateRecommendations(1L);
-
-            // Then
-            assertTrue(result.get(0).getTitle().length() <= 200);
-            assertTrue(result.get(0).getTitle().endsWith("..."));
-        }
-    }
 }

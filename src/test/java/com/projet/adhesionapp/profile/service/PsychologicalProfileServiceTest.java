@@ -120,9 +120,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 60.0, 40.0, 70.0, 65.0, 55.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> {
                         PsychologicalProfile p = invocation.getArgument(0);
@@ -156,9 +153,6 @@ class PsychologicalProfileServiceTest {
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileScoreRepository.findBySessionId(1L)).thenReturn(List.of(profileScore));
             when(testSessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> {
                         PsychologicalProfile p = invocation.getArgument(0);
@@ -185,9 +179,6 @@ class PsychologicalProfileServiceTest {
             when(userService.findById(1L)).thenReturn(testUser);
             when(testSessionRepository.findByUserIdAndStatusOrderBySubmittedAtDesc(1L, TestSessionStatus.INTERPRETED))
                     .thenReturn(List.of(testSession));
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> {
                         PsychologicalProfile p = invocation.getArgument(0);
@@ -211,9 +202,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 75.0, 65.0, 50.0, 50.0, 50.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -232,9 +220,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 75.0, 30.0, 50.0, 35.0, 50.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -253,9 +238,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 30.0, 30.0, 75.0, 75.0, 60.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -274,9 +256,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 50.0, 50.0, 35.0, 35.0, 50.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -295,9 +274,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 50.0, 55.0, 50.0, 50.0, 35.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -316,9 +292,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 40.0, 40.0, 65.0, 65.0, 60.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -337,9 +310,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 55.0, 55.0, 50.0, 50.0, 50.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -358,9 +328,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 45.0, 45.0, 55.0, 55.0, 55.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -372,17 +339,13 @@ class PsychologicalProfileServiceTest {
         }
 
         @Test
-        @DisplayName("Should handle AI summary generation failure")
-        void shouldHandleAISummaryGenerationFailure() {
+        @DisplayName("Should generate local summary without external AI")
+        void shouldGenerateLocalSummaryWithoutProvider() {
             // Given
             ProfileCreateRequest request = new ProfileCreateRequest(
                     1L, null, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString()))
-                    .thenThrow(new RuntimeException("AI service unavailable"));
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -391,20 +354,18 @@ class PsychologicalProfileServiceTest {
 
             // Then
             assertNotNull(result);
-            assertTrue(result.getSummary().contains("Profile type:"));
+            assertTrue(result.getSummary().contains("not a diagnosis"));
+            verifyNoInteractions(openAIService);
         }
 
         @Test
-        @DisplayName("Should handle AI interpretation generation failure")
-        void shouldHandleAIInterpretationGenerationFailure() {
+        @DisplayName("Should label clinical interpretation unavailable")
+        void shouldLabelClinicalInterpretationUnavailable() {
             // Given
             ProfileCreateRequest request = new ProfileCreateRequest(
                     1L, null, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenThrow(new RuntimeException("AI service unavailable"));
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -413,7 +374,8 @@ class PsychologicalProfileServiceTest {
 
             // Then
             assertNotNull(result);
-            assertEquals("Detailed interpretation pending review.", result.getDetailedInterpretation());
+            assertEquals("Clinical interpretation is outside the scope of this demonstration.", result.getDetailedInterpretation());
+            verifyNoInteractions(openAIService);
         }
     }
 
@@ -522,9 +484,6 @@ class PsychologicalProfileServiceTest {
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileScoreRepository.findBySessionId(1L)).thenReturn(List.of());
             when(testSessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -550,9 +509,6 @@ class PsychologicalProfileServiceTest {
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileScoreRepository.findBySessionId(1L)).thenReturn(List.of());
             when(testSessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -578,9 +534,6 @@ class PsychologicalProfileServiceTest {
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileScoreRepository.findBySessionId(1L)).thenReturn(List.of());
             when(testSessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -606,9 +559,6 @@ class PsychologicalProfileServiceTest {
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileScoreRepository.findBySessionId(1L)).thenReturn(List.of());
             when(testSessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -634,9 +584,6 @@ class PsychologicalProfileServiceTest {
             when(userService.findById(1L)).thenReturn(testUser);
             when(profileScoreRepository.findBySessionId(1L)).thenReturn(List.of());
             when(testSessionRepository.findById(1L)).thenReturn(Optional.of(testSession));
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -662,9 +609,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 80.0, 80.0, 20.0, 20.0, 20.0, 20.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -684,9 +628,6 @@ class PsychologicalProfileServiceTest {
                     1L, null, 20.0, 20.0, 80.0, 80.0, 80.0, 80.0);
 
             when(userService.findById(1L)).thenReturn(testUser);
-            when(openAIService.generateCompletion(anyString(), anyString())).thenReturn("AI Summary");
-            when(openAIService.analyzeTestResults(anyString(), anyList(), anyList(), any()))
-                    .thenReturn("AI Interpretation");
             when(profileRepository.save(any(PsychologicalProfile.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
