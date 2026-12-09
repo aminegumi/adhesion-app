@@ -468,5 +468,5 @@ if __name__ == '__main__':
     print("🚀 Starting Adhesion AI Backend with EmotiEffLib...")
     print(f"📸 Emotion Detection: {'✅ EmotiEffLib Active' if model_loaded else '❌ Face Detection Only'}")
     print("="*50 + "\n")
-    app.run(host='0.0.0.0', port=5000, debug=True, threaded=True)
+    app.run(host=os.environ.get('AI_HOST', '127.0.0.1'), port=int(os.environ.get('AI_PORT', '5000')), debug=False, threaded=True)
 
