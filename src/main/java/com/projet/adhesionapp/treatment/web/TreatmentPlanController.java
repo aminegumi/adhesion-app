@@ -28,6 +28,7 @@ public class TreatmentPlanController {
     private final UserMedicationService userMedicationService;
 
     @PostMapping
+    @org.springframework.security.access.prepost.PreAuthorize("@resourceOwnership.ownUser(authentication, #p0.userId())")
     public ResponseEntity<TreatmentPlanDto> createPlan(@Valid @RequestBody CreatePlanRequest request) {
         TreatmentPlan plan = treatmentPlanService.generateTreatmentPlan(request);
         return ResponseEntity.ok(treatmentPlanService.toDto(plan));
@@ -40,6 +41,7 @@ public class TreatmentPlanController {
     }
 
     @PutMapping("/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("#p1.userId() == null || @resourceOwnership.ownUser(authentication, #p1.userId())")
     public ResponseEntity<TreatmentPlanDto> updatePlan(
             @PathVariable Long id,
             @Valid @RequestBody CreatePlanRequest request) {

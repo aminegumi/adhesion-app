@@ -67,6 +67,7 @@ public class UserMedicationController {
      * Update an existing medication
      */
     @PutMapping("/{medicationId}")
+    @org.springframework.security.access.prepost.PreAuthorize("#p1.userId() == null || @resourceOwnership.ownUser(authentication, #p1.userId())")
     public ResponseEntity<UserMedicationDto> updateMedication(
             @PathVariable Long medicationId,
             @RequestBody CreateMedicationRequest request) {

@@ -57,20 +57,11 @@ public class TreatmentPlanService {
 
         String medications = request.medications() != null ? request.medications() : "Not specified";
 
-        // Try AI generation, fall back to template if unavailable
-        String planContent;
-        try {
-            planContent = openAIService.generateTreatmentPlan(
-                    user.getDisplayName(),
-                    profileType,
-                    issues,
-                    medications);
-        } catch (Exception e) {
-            log.warn("AI treatment plan generation failed, using template: {}", e.getMessage());
-            planContent = generateTemplatePlan(user.getDisplayName(), issues, medications);
-        }
-
+        // Manual tracking only. Never generate medication instructions or a clinical plan.
+        String planContent = "Educational tracking record; not a prescription or a treatment recommendation.";
         int durationWeeks = request.durationWeeks() != null ? request.durationWeeks() : 4;
+        if (durationWeeks < 1 || durationWeeks > 52)
+            throw new com.projet.adhesionapp.common.exception.BadRequestException("Duration must be between 1 and 52 weeks");
         LocalDate startDate = request.startDate() != null ? request.startDate() : LocalDate.now();
 
         TreatmentPlan plan = TreatmentPlan.builder()
@@ -96,14 +87,7 @@ public class TreatmentPlanService {
             plan.setMedicationList(new HashSet<>(meds));
         }
 
-        // Generate daily tasks based on the plan
-        List<DailyTask> tasks = generateDailyTasks(plan, issues, durationWeeks);
-        for (DailyTask task : tasks) {
-            task.setTreatmentPlan(plan);
-        }
-        taskRepository.saveAll(tasks);
-        plan.setDailyTasks(new HashSet<>(tasks));
-
+        // Existing historical tasks remain readable; no invented dosing schedule.
         return plan;
     }
 
@@ -143,6 +127,8 @@ public class TreatmentPlanService {
             plan.setDescription(request.description());
         }
         if (request.durationWeeks() != null) {
+            if (request.durationWeeks() < 1 || request.durationWeeks() > 52)
+                throw new com.projet.adhesionapp.common.exception.BadRequestException("Duration must be between 1 and 52 weeks");
             plan.setDurationWeeks(request.durationWeeks());
             if (plan.getStartDate() != null) {
                 plan.setEndDate(plan.getStartDate().plusWeeks(request.durationWeeks()));

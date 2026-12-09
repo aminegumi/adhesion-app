@@ -46,12 +46,9 @@ public class RecommendationService {
                     "No psychological profile found for user. Please complete a psychological assessment first.");
         }
 
-        // Generate AI recommendations
-        String aiRecommendations = openAIService.generateRecommendations(
-                user.getDisplayName(),
-                profile.getProfileType(),
-                profile.getSummary(),
-                profile.getAdherenceRiskScore());
+        // Local educational examples only; no external provider or clinical recommendation.
+        String aiRecommendations = "1. Review the demo data\nThis synthetic example is not medical advice.\n"
+                + "2. Review score limitations\nThe score is an unvalidated engineering heuristic.";
 
         // Parse and create recommendations
         List<Recommendation> recommendations = parseAndCreateRecommendations(user, profile, aiRecommendations);
