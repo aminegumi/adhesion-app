@@ -22,5 +22,9 @@ A multi-component application for exploring medication adherence tracking, psych
 ## Development and reproduction
 Review pom.xml, ai-backend/requirements.txt, frontend package manifests, and TEST-REPORTS-README.md. The current Compose configuration starts SonarQube; database and application services are commented out. A full clean-environment installation is not yet verified.
 
+## Standalone AI service
+
+See [local development and architecture](docs/ai-service.md). The Python 3.12 smoke-test workflow passed four offline tests in [GitHub Actions](https://github.com/aminegumi/adhesion-app/actions/runs/48316584580). Server credentials must come from the environment; direct mobile provider calls are disabled pending a secure backend proxy. Full-stack deployment and actual model accuracy remain unverified.
+
 ## Quality and limitations
 See [test report guide](TEST-REPORTS-README.md) and [quality plan](PAQ.md). Coverage targets in the plan are goals, not verified achieved scores. Before release: validate setup, pin dependencies, evaluate the scoring baseline on appropriate synthetic or authorized data, document limitations, and verify privacy, security, and third-party licenses. Configure API credentials through environment variables only; never commit them.
