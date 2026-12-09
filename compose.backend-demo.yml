@@ -1,0 +1,26 @@
+# Disposable local backend demo. Never use real patient data.
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: adhesion_db
+      POSTGRES_USER: demo_user
+      POSTGRES_PASSWORD: local-demo-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo_user -d adhesion_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  backend:
+    build: .
+    environment:
+      APP_BIND_ADDRESS: 0.0.0.0
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/adhesion_db
+      SPRING_DATASOURCE_USERNAME: demo_user
+      SPRING_DATASOURCE_PASSWORD: local-demo-only
+      OPENROUTER_API_KEY: ""
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      db:
+        condition: service_healthy
