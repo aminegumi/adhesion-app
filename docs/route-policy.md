@@ -103,3 +103,17 @@ Legacy personalized LLM endpoints, facial analysis, and global psychological pro
 | PUT | `/api/users/{id}` | OWNER | id |
 
 Separate public local demo assets and health endpoints are allowlisted. No production or clinical validation. Runtime route inventory and authorization regression tests do not establish exhaustive business correctness.
+
+## Flask route policy
+
+| Method | Route | Disposition |
+|---|---|---|
+| GET | / | Local service status |
+| GET | /health | Local health; does not initialize camera |
+| GET | /video | Retired (410) |
+| GET | /emotion | Retired (410) |
+| POST | /chat | Retired (410) |
+| POST | /motivation | Retired (410) |
+| POST | /analyze-text | Retired (410) |
+
+No unauthenticated arbitrary provider path, camera stream or emotion history remains active. All seven routes are checked in the Flask suite.

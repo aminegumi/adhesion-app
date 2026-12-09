@@ -56,7 +56,8 @@ public class PsychologicalProfileService {
                 // First try to get profile scores
                 List<ProfileScore> scores = profileScoreRepository.findBySessionId(sessionId);
                 for (ProfileScore score : scores) {
-                    dimensionScores.put(score.getDimension(), score.getScore());
+                    // The educational overall average is not a normalized clinical dimension.
+                    if (!"overall".equals(score.getDimension())) dimensionScores.put(score.getDimension(), score.getScore());
                 }
 
                 // Also extract dimension from test session directly

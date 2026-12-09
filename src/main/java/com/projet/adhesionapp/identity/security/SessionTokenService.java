@@ -55,6 +55,10 @@ public class SessionTokenService {
         if (validFormat(token)) sessions.remove(digest(token));
     }
 
+    public synchronized void revokeAll(Long userId) {
+        sessions.values().removeIf(session -> session.userId().equals(userId));
+    }
+
     private static boolean validFormat(String token) {
         return token != null && token.matches("[A-Za-z0-9_-]{43}");
     }
